@@ -1,0 +1,1057 @@
+{
+  "schemaVersion": 3,
+  "dbVersion": "2026.12.0",
+  "timelineRange": {
+    "minYear": 2000,
+    "maxYear": 2100,
+    "historicalCutoff": 2026
+  },
+  "shards": [],
+  "aliases": {
+    "uk": "gb",
+    "usa": "us",
+    "uae": "ae",
+    "prc": "cn",
+    "rok": "kr"
+  },
+  "politicalOffices": [
+    { "id": "council", "title": "Municipal Councilor", "minAge": 21, "minSmarts": 55, "cost": 15000, "salary": 42000, "baseChance": 0.62 },
+    { "id": "mp", "title": "National Legislator", "minAge": 25, "minSmarts": 68, "cost": 85000, "salary": 105000, "baseChance": 0.45 },
+    { "id": "minister", "title": "Cabinet Minister", "minAge": 30, "minSmarts": 76, "cost": 250000, "salary": 165000, "baseChance": 0.32 },
+    { "id": "leader", "title": "Head of Government", "minAge": 35, "minSmarts": 82, "cost": 900000, "salary": 260000, "baseChance": 0.20 }
+  ],
+  "militaryGlobal": {
+    "enlistedRanks": [
+      { "title": "Private (E-1)", "pay": 28000, "minYears": 0, "minPerf": 0 },
+      { "title": "Private First Class (E-2)", "pay": 33000, "minYears": 1, "minPerf": 45 },
+      { "title": "Corporal (E-3)", "pay": 40000, "minYears": 3, "minPerf": 55 },
+      { "title": "Sergeant (E-4)", "pay": 48000, "minYears": 5, "minPerf": 62 },
+      { "title": "Staff Sergeant (E-5)", "pay": 58000, "minYears": 8, "minPerf": 70 },
+      { "title": "Sergeant First Class (E-6)", "pay": 69000, "minYears": 11, "minPerf": 76 },
+      { "title": "Master Sergeant (E-7)", "pay": 82000, "minYears": 14, "minPerf": 82 },
+      { "title": "Sergeant Major (E-8)", "pay": 98000, "minYears": 17, "minPerf": 88 }
+    ],
+    "officerRanks": [
+      { "title": "Second Lieutenant (O-1)", "pay": 52000, "minYears": 0, "minPerf": 0 },
+      { "title": "First Lieutenant (O-2)", "pay": 64000, "minYears": 2, "minPerf": 55 },
+      { "title": "Captain (O-3)", "pay": 80000, "minYears": 4, "minPerf": 65 },
+      { "title": "Major (O-4)", "pay": 98000, "minYears": 8, "minPerf": 72 },
+      { "title": "Lieutenant Colonel (O-5)", "pay": 118000, "minYears": 12, "minPerf": 78 },
+      { "title": "Colonel (O-6)", "pay": 142000, "minYears": 16, "minPerf": 84 },
+      { "title": "Brigadier General (O-7)", "pay": 175000, "minYears": 20, "minPerf": 90 },
+      { "title": "General (O-8)", "pay": 215000, "minYears": 25, "minPerf": 94 }
+    ],
+    "mosList": [
+      { "id": "infantry", "name": "Infantry / Rifleman", "officerOnly": false, "minSmarts": 0, "fitBonus": 5, "smartsBonus": 0, "payMult": 1.0 },
+      { "id": "armor", "name": "Armored / Mechanized", "officerOnly": false, "minSmarts": 45, "fitBonus": 3, "smartsBonus": 2, "payMult": 1.05 },
+      { "id": "medic", "name": "Combat Medic", "officerOnly": false, "minSmarts": 60, "fitBonus": 2, "smartsBonus": 4, "payMult": 1.08 },
+      { "id": "engineer", "name": "Combat Engineer / EOD", "officerOnly": false, "minSmarts": 65, "fitBonus": 3, "smartsBonus": 4, "payMult": 1.12 },
+      { "id": "intel", "name": "Military Intelligence", "officerOnly": false, "minSmarts": 78, "fitBonus": 0, "smartsBonus": 6, "payMult": 1.15 },
+      { "id": "cyber", "name": "Cyber & Signals Warfare", "officerOnly": false, "minSmarts": 82, "fitBonus": 0, "smartsBonus": 7, "payMult": 1.20 },
+      { "id": "aviation", "name": "Military Aviation / Pilot", "officerOnly": true, "minSmarts": 80, "fitBonus": 4, "smartsBonus": 5, "payMult": 1.28 }
+    ],
+    "operations": [
+      { "id": "joint_ex", "name": "Allied Joint Exercise", "sofOnly": false, "risk": 0.04, "pay": 5000, "valor": 6, "label": "Low Risk · Readiness Boost" },
+      { "id": "disaster", "name": "Humanitarian / Disaster Relief", "sofOnly": false, "risk": 0.05, "pay": 6000, "valor": 8, "label": "Low Risk · High Morale" },
+      { "id": "peacekeep", "name": "Peacekeeping Deployment", "sofOnly": false, "risk": 0.12, "pay": 14000, "valor": 14, "label": "Moderate Risk · Hazard Pay" },
+      { "id": "combat", "name": "Frontline Combat Tour", "sofOnly": false, "risk": 0.28, "pay": 28000, "valor": 24, "label": "High Risk · Valor Eligible" },
+      { "id": "sof_recon", "name": "Clandestine Strategic Recon", "sofOnly": true, "risk": 0.22, "pay": 42000, "valor": 26, "label": "SOF Only · Stealth & Intel" },
+      { "id": "sof_hostage", "name": "Tier-1 Hostage Rescue", "sofOnly": true, "risk": 0.34, "pay": 65000, "valor": 35, "label": "SOF Only · Extreme Valor" },
+      { "id": "sof_hvt", "name": "High-Value Target Direct Action", "sofOnly": true, "risk": 0.38, "pay": 75000, "valor": 40, "label": "SOF Only · Black Op" }
+    ]
+  },
+  "countries": {
+    "de": {
+      "name": "Germany",
+      "politics": {
+        "systemType": "Federal Parliamentary Republic",
+        "regime": "parliamentary",
+        "headOfStateTitle": "Federal President",
+        "headOfGovTitle": "Federal Chancellor",
+        "legislature": "Bundestag",
+        "termLength": 4,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "cdu_csu", "name": "CDU/CSU", "ideology": "Center-Right / Christian Democracy", "symbol": "⚫", "axis": 1, "weight": 30 },
+          { "id": "spd", "name": "SPD", "ideology": "Center-Left / Social Democracy", "symbol": "🔴", "axis": -1, "weight": 21 },
+          { "id": "afd", "name": "AfD", "ideology": "Right-Wing Populism / Nationalism", "symbol": "🔵", "axis": 2, "weight": 19, "fromYear": 2013 },
+          { "id": "gruene", "name": "Bündnis 90/Die Grünen", "ideology": "Center-Left / Green Politics", "symbol": "🌻", "axis": -1, "weight": 13 },
+          { "id": "linke", "name": "Die Linke", "ideology": "Left-Wing / Democratic Socialism", "symbol": "🟣", "axis": -2, "weight": 7 },
+          { "id": "fdp", "name": "FDP", "ideology": "Classical Liberalism", "symbol": "🟡", "axis": 0, "weight": 6 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2004, "headOfState": "Johannes Rau", "headOfGov": "Gerhard Schröder", "coalition": ["spd", "gruene"] },
+          { "from": 2005, "to": 2005, "headOfState": "Horst Köhler", "headOfGov": "Gerhard Schröder", "coalition": ["spd", "gruene"] },
+          { "from": 2006, "to": 2009, "headOfState": "Horst Köhler", "headOfGov": "Angela Merkel", "coalition": ["cdu_csu", "spd"] },
+          { "from": 2010, "to": 2012, "headOfState": "Christian Wulff", "headOfGov": "Angela Merkel", "coalition": ["cdu_csu", "fdp"] },
+          { "from": 2013, "to": 2016, "headOfState": "Joachim Gauck", "headOfGov": "Angela Merkel", "coalition": ["cdu_csu", "spd"] },
+          { "from": 2017, "to": 2021, "headOfState": "Frank-Walter Steinmeier", "headOfGov": "Angela Merkel", "coalition": ["cdu_csu", "spd"] },
+          { "from": 2022, "to": 2024, "headOfState": "Frank-Walter Steinmeier", "headOfGov": "Olaf Scholz", "coalition": ["spd", "gruene", "fdp"] },
+          { "from": 2025, "to": 2026, "headOfState": "Frank-Walter Steinmeier", "headOfGov": "Friedrich Merz", "coalition": ["cdu_csu", "spd"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Lukas", "Hannah", "Stefan", "Katrin", "Tobias", "Miriam", "Jan", "Claudia", "Markus", "Elena", "Philipp", "Nadine"],
+          "lastNames": ["Weber", "Hoffmann", "Richter", "Keller", "Berger", "Vogel", "Brandt", "Lehmann", "Krämer", "Scholz", "Baumann", "Seidel"]
+        }
+      },
+      "education": {
+        "gradingScale": "1.0 (Best) – 4.0 (Pass) – 6.0 (Fail)",
+        "diploma": "Abitur / Mittlere Reife",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Grundschule", "symbol": "🎒", "minAge": 6, "maxAge": 10 },
+          { "replaces": "Middle School", "name": "Sekundarstufe I", "symbol": "📘", "minAge": 10, "maxAge": 16, "tracks": ["Hauptschule", "Realschule", "Gymnasium", "Gesamtschule"] },
+          { "replaces": "High School", "name": "Gymnasiale Oberstufe / Berufsschule", "symbol": "🎓", "minAge": 16, "maxAge": 19 },
+          { "replaces": "University", "name": "Universität / Fachhochschule", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Bundeswehr",
+        "symbol": "✠",
+        "minEnlistAge": 17,
+        "payScale": 1.1,
+        "branches": ["Heer (Army)", "Marine (Navy)", "Luftwaffe (Air Force)", "CIR (Cyber & Info)"],
+        "specialForces": [
+          { "id": "ksk", "name": "KSK (Kommando Spezialkräfte)", "tier": 1, "branch": "Heer (Army)", "minFitness": 88, "minSmarts": 70, "bonus": 1.55 },
+          { "id": "ksm", "name": "KSM (Kampfschwimmer)", "tier": 1, "branch": "Marine (Navy)", "minFitness": 90, "minSmarts": 65, "bonus": 1.55 },
+          { "id": "egb", "name": "Fallschirmjäger EGB", "tier": 2, "branch": "Heer (Army)", "minFitness": 80, "minSmarts": 60, "bonus": 1.3 }
+        ],
+        "medals": ["Ehrenkreuz der Bundeswehr (Bronze)", "Ehrenkreuz der Bundeswehr (Gold)", "Ehrenkreuz für Tapferkeit"]
+      }
+    },
+
+    "us": {
+      "name": "United States",
+      "politics": {
+        "systemType": "Federal Presidential Republic",
+        "regime": "presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "President",
+        "legislature": "U.S. Congress",
+        "termLength": 4,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "gop", "name": "Republican Party", "ideology": "Right-Wing / Conservatism", "symbol": "🐘", "axis": 1, "weight": 48 },
+          { "id": "dem", "name": "Democratic Party", "ideology": "Center-Left / Modern Liberalism", "symbol": "🐴", "axis": -1, "weight": 48 },
+          { "id": "lib", "name": "Libertarian Party", "ideology": "Libertarianism", "symbol": "🗽", "axis": 0, "weight": 2 },
+          { "id": "grn", "name": "Green Party", "ideology": "Eco-Socialism / Green Politics", "symbol": "🌿", "axis": -2, "weight": 2 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2000, "headOfState": "Bill Clinton", "headOfGov": "Bill Clinton", "coalition": ["dem"] },
+          { "from": 2001, "to": 2008, "headOfState": "George W. Bush", "headOfGov": "George W. Bush", "coalition": ["gop"] },
+          { "from": 2009, "to": 2016, "headOfState": "Barack Obama", "headOfGov": "Barack Obama", "coalition": ["dem"] },
+          { "from": 2017, "to": 2020, "headOfState": "Donald Trump", "headOfGov": "Donald Trump", "coalition": ["gop"] },
+          { "from": 2021, "to": 2024, "headOfState": "Joe Biden", "headOfGov": "Joe Biden", "coalition": ["dem"] },
+          { "from": 2025, "to": 2026, "headOfState": "Donald Trump", "headOfGov": "Donald Trump", "coalition": ["gop"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Marcus", "Rachel", "Daniel", "Lauren", "Anthony", "Maya", "David", "Claire", "Nathan", "Sofia", "Gregory", "Evelyn"],
+          "lastNames": ["Whitmore", "Delgado", "Caldwell", "Bennett", "Patel", "Kowalski", "Mercer", "Hayes", "Vance", "Galloway", "Monroe", "Holloway"]
+        }
+      },
+      "education": {
+        "gradingScale": "A (4.0) – D (1.0) – F (0.0)",
+        "diploma": "High School Diploma",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Elementary School", "symbol": "🏫", "minAge": 5, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Middle School", "symbol": "📘", "minAge": 11, "maxAge": 14, "tracks": ["Standard", "Honors / AP"] },
+          { "replaces": "High School", "name": "High School", "symbol": "🎓", "minAge": 14, "maxAge": 18 },
+          { "replaces": "University", "name": "University / College", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "United States Armed Forces",
+        "symbol": "🦅",
+        "minEnlistAge": 18,
+        "payScale": 1.25,
+        "branches": ["U.S. Army", "U.S. Navy", "U.S. Air Force", "U.S. Marine Corps", "U.S. Space Force", "U.S. Coast Guard"],
+        "specialForces": [
+          { "id": "delta", "name": "1st SFOD-D (Delta Force)", "tier": 1, "branch": "U.S. Army", "minFitness": 92, "minSmarts": 75, "bonus": 1.65 },
+          { "id": "devgru", "name": "Navy SEALs / DEVGRU", "tier": 1, "branch": "U.S. Navy", "minFitness": 90, "minSmarts": 70, "bonus": 1.6 },
+          { "id": "sf", "name": "Army Special Forces (Green Berets)", "tier": 2, "branch": "U.S. Army", "minFitness": 84, "minSmarts": 72, "bonus": 1.4 },
+          { "id": "rangers", "name": "75th Ranger Regiment", "tier": 2, "branch": "U.S. Army", "minFitness": 82, "minSmarts": 60, "bonus": 1.3 },
+          { "id": "marsoc", "name": "Marine Raiders (MARSOC)", "tier": 2, "branch": "U.S. Marine Corps", "minFitness": 85, "minSmarts": 65, "bonus": 1.38 }
+        ],
+        "medals": ["Bronze Star Medal", "Silver Star", "Distinguished Service Cross", "Medal of Honor"]
+      }
+    },
+
+    "gb": {
+      "name": "United Kingdom",
+      "politics": {
+        "systemType": "Parliamentary Constitutional Monarchy",
+        "regime": "constitutional_monarchy",
+        "headOfStateTitle": "Monarch",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Parliament of the UK",
+        "termLength": 5,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "lab", "name": "Labour Party", "ideology": "Center-Left / Social Democracy", "symbol": "🌹", "axis": -1, "weight": 34 },
+          { "id": "con", "name": "Conservative Party", "ideology": "Center-Right / Conservatism", "symbol": "🌳", "axis": 1, "weight": 28 },
+          { "id": "ref", "name": "Reform UK", "ideology": "Right-Wing Populism", "symbol": "➡️", "axis": 2, "weight": 17, "fromYear": 2019 },
+          { "id": "ld", "name": "Liberal Democrats", "ideology": "Centrism / Social Liberalism", "symbol": "🕊️", "axis": 0, "weight": 13 },
+          { "id": "grn", "name": "Green Party", "ideology": "Green Politics", "symbol": "🌿", "axis": -2, "weight": 8 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2007, "headOfState": "Queen Elizabeth II", "headOfGov": "Tony Blair", "coalition": ["lab"] },
+          { "from": 2008, "to": 2010, "headOfState": "Queen Elizabeth II", "headOfGov": "Gordon Brown", "coalition": ["lab"] },
+          { "from": 2011, "to": 2015, "headOfState": "Queen Elizabeth II", "headOfGov": "David Cameron", "coalition": ["con", "ld"] },
+          { "from": 2016, "to": 2019, "headOfState": "Queen Elizabeth II", "headOfGov": "Theresa May", "coalition": ["con"] },
+          { "from": 2020, "to": 2022, "headOfState": "Queen Elizabeth II", "headOfGov": "Boris Johnson", "coalition": ["con"] },
+          { "from": 2023, "to": 2024, "headOfState": "King Charles III", "headOfGov": "Rishi Sunak", "coalition": ["con"] },
+          { "from": 2025, "to": 2025, "headOfState": "King Charles III", "headOfGov": "Keir Starmer", "coalition": ["lab"] },
+          { "from": 2026, "to": 2026, "headOfState": "King Charles III", "headOfGov": "Andy Burnham", "coalition": ["lab"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Oliver", "Charlotte", "Alistair", "Priya", "Callum", "Eleanor", "Gareth", "Fiona", "Julian", "Niamh"],
+          "lastNames": ["Ashford", "Bramwell", "Chambers", "Whitaker", "Hargreaves", "Sinclair", "Aldridge", "Kerr", "Langford", "Thornton"],
+          "monarchs": [
+            { "name": "King Charles III", "maxYear": 2036 },
+            { "name": "King William V", "maxYear": 2068 },
+            { "name": "King George VII", "maxYear": 2105 }
+          ]
+        }
+      },
+      "education": {
+        "gradingScale": "GCSE 9–1 / A-Level A*–E",
+        "diploma": "GCSEs & A-Levels",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Primary School", "symbol": "🎒", "minAge": 5, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Secondary School (KS3–4)", "symbol": "📘", "minAge": 11, "maxAge": 16, "tracks": ["Comprehensive", "Grammar School", "Academy"] },
+          { "replaces": "High School", "name": "Sixth Form / FE College", "symbol": "🎓", "minAge": 16, "maxAge": 18 },
+          { "replaces": "University", "name": "University", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "British Armed Forces",
+        "symbol": "👑",
+        "minEnlistAge": 18,
+        "payScale": 1.15,
+        "branches": ["British Army", "Royal Navy", "Royal Air Force", "Royal Marines"],
+        "specialForces": [
+          { "id": "sas", "name": "22 Special Air Service (SAS)", "tier": 1, "branch": "British Army", "minFitness": 92, "minSmarts": 72, "bonus": 1.65 },
+          { "id": "sbs", "name": "Special Boat Service (SBS)", "tier": 1, "branch": "Royal Navy", "minFitness": 92, "minSmarts": 70, "bonus": 1.65 },
+          { "id": "srr", "name": "Special Reconnaissance Regiment (SRR)", "tier": 2, "branch": "British Army", "minFitness": 82, "minSmarts": 78, "bonus": 1.4 }
+        ],
+        "medals": ["Military Cross", "Conspicuous Gallantry Cross", "Victoria Cross"]
+      }
+    },
+
+    "fr": {
+      "name": "France",
+      "politics": {
+        "systemType": "Semi-Presidential Republic",
+        "regime": "semi_presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Assemblée Nationale",
+        "termLength": 5,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "ren", "name": "Renaissance", "ideology": "Centrism / Liberalism", "symbol": "🟡", "axis": 0, "weight": 24 },
+          { "id": "rn", "name": "Rassemblement National", "ideology": "Right-Wing Populism / Nationalism", "symbol": "🔥", "axis": 2, "weight": 28 },
+          { "id": "lfi", "name": "La France Insoumise", "ideology": "Left-Wing Populism / Eco-Socialism", "symbol": "φ", "axis": -2, "weight": 18 },
+          { "id": "lr", "name": "Les Républicains", "ideology": "Center-Right / Gaullism", "symbol": "🔵", "axis": 1, "weight": 15 },
+          { "id": "ps", "name": "Parti Socialiste", "ideology": "Center-Left / Social Democracy", "symbol": "🌹", "axis": -1, "weight": 15 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2002, "headOfState": "Jacques Chirac", "headOfGov": "Lionel Jospin", "coalition": ["ps"] },
+          { "from": 2003, "to": 2005, "headOfState": "Jacques Chirac", "headOfGov": "Jean-Pierre Raffarin", "coalition": ["lr"] },
+          { "from": 2006, "to": 2007, "headOfState": "Jacques Chirac", "headOfGov": "Dominique de Villepin", "coalition": ["lr"] },
+          { "from": 2008, "to": 2012, "headOfState": "Nicolas Sarkozy", "headOfGov": "François Fillon", "coalition": ["lr"] },
+          { "from": 2013, "to": 2014, "headOfState": "François Hollande", "headOfGov": "Jean-Marc Ayrault", "coalition": ["ps"] },
+          { "from": 2015, "to": 2017, "headOfState": "François Hollande", "headOfGov": "Manuel Valls", "coalition": ["ps"] },
+          { "from": 2018, "to": 2020, "headOfState": "Emmanuel Macron", "headOfGov": "Édouard Philippe", "coalition": ["ren"] },
+          { "from": 2021, "to": 2022, "headOfState": "Emmanuel Macron", "headOfGov": "Jean Castex", "coalition": ["ren"] },
+          { "from": 2023, "to": 2024, "headOfState": "Emmanuel Macron", "headOfGov": "Élisabeth Borne", "coalition": ["ren"] },
+          { "from": 2025, "to": 2026, "headOfState": "Emmanuel Macron", "headOfGov": "Sébastien Lecornu", "coalition": ["ren", "lr"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Julien", "Camille", "Antoine", "Claire", "Matthieu", "Sophie", "Benoît", "Amélie", "Nicolas", "Chloé"],
+          "lastNames": ["Delacroix", "Moreau", "Laurent", "Lefèvre", "Marchand", "Chevalier", "Fontaine", "Mercier", "Rousseau", "Girard"]
+        }
+      },
+      "education": {
+        "gradingScale": "20/20 (Best) – 10/20 (Pass) – 0/20",
+        "diploma": "Baccalauréat",
+        "stages": [
+          { "replaces": "Elementary School", "name": "École Élémentaire", "symbol": "🎒", "minAge": 6, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Collège", "symbol": "📘", "minAge": 11, "maxAge": 15, "tracks": ["Voie Générale", "Voie Technologique", "Voie Professionnelle"] },
+          { "replaces": "High School", "name": "Lycée", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Université / Grande École", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Forces Armées Françaises",
+        "symbol": "⚜️",
+        "minEnlistAge": 18,
+        "payScale": 1.1,
+        "branches": ["Armée de Terre", "Marine Nationale", "Armée de l'Air et de l'Espace", "Légion Étrangère"],
+        "specialForces": [
+          { "id": "1rpima", "name": "1er RPIMa", "tier": 1, "branch": "Armée de Terre", "minFitness": 90, "minSmarts": 70, "bonus": 1.6 },
+          { "id": "hubert", "name": "Commando Hubert", "tier": 1, "branch": "Marine Nationale", "minFitness": 92, "minSmarts": 70, "bonus": 1.6 },
+          { "id": "cpa10", "name": "CPA 10", "tier": 2, "branch": "Armée de l'Air et de l'Espace", "minFitness": 84, "minSmarts": 72, "bonus": 1.4 }
+        ],
+        "medals": ["Croix de la Valeur Militaire", "Médaille Militaire", "Légion d'Honneur"]
+      }
+    },
+
+    "jp": {
+      "name": "Japan",
+      "politics": {
+        "systemType": "Parliamentary Constitutional Monarchy",
+        "regime": "constitutional_monarchy",
+        "headOfStateTitle": "Emperor",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "National Diet",
+        "termLength": 4,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "ldp", "name": "Liberal Democratic Party (LDP)", "ideology": "Right-Wing / Conservatism", "symbol": "🔴", "axis": 1, "weight": 44 },
+          { "id": "cdp", "name": "Constitutional Democratic Party", "ideology": "Center-Left / Liberalism", "symbol": "🔵", "axis": -1, "weight": 26 },
+          { "id": "ishin", "name": "Nippon Ishin no Kai", "ideology": "Center-Right / Reformist", "symbol": "🟢", "axis": 1, "weight": 16 },
+          { "id": "komei", "name": "Komeito", "ideology": "Center / Buddhist Democracy", "symbol": "☀️", "axis": 0, "weight": 14 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2000, "headOfState": "Emperor Akihito", "headOfGov": "Yoshiro Mori", "coalition": ["ldp", "komei"] },
+          { "from": 2001, "to": 2006, "headOfState": "Emperor Akihito", "headOfGov": "Junichiro Koizumi", "coalition": ["ldp", "komei"] },
+          { "from": 2007, "to": 2009, "headOfState": "Emperor Akihito", "headOfGov": "Taro Aso", "coalition": ["ldp", "komei"] },
+          { "from": 2010, "to": 2012, "headOfState": "Emperor Akihito", "headOfGov": "Yoshihiko Noda", "coalition": ["cdp"] },
+          { "from": 2013, "to": 2018, "headOfState": "Emperor Akihito", "headOfGov": "Shinzo Abe", "coalition": ["ldp", "komei"] },
+          { "from": 2019, "to": 2020, "headOfState": "Emperor Naruhito", "headOfGov": "Shinzo Abe", "coalition": ["ldp", "komei"] },
+          { "from": 2021, "to": 2024, "headOfState": "Emperor Naruhito", "headOfGov": "Fumio Kishida", "coalition": ["ldp", "komei"] },
+          { "from": 2025, "to": 2026, "headOfState": "Emperor Naruhito", "headOfGov": "Sanae Takaichi", "coalition": ["ldp", "ishin"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Kenji", "Haruka", "Takashi", "Yumi", "Hiroshi", "Aoi", "Daiki", "Keiko", "Satoshi", "Rina"],
+          "lastNames": ["Takahashi", "Kobayashi", "Watanabe", "Nakamura", "Yamamoto", "Sato", "Fujimoto", "Hayashi", "Shimizu", "Mori"],
+          "monarchs": [
+            { "name": "Emperor Naruhito", "maxYear": 2046 },
+            { "name": "Emperor Fumihito", "maxYear": 2060 },
+            { "name": "Emperor Hisahito", "maxYear": 2105 }
+          ]
+        }
+      },
+      "education": {
+        "gradingScale": "5 (Best) – 1 (Lowest) / 100-Point Exam",
+        "diploma": "Kōtōgakkō Diploma",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Shōgakkō (小学校)", "symbol": "🎒", "minAge": 6, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Chūgakkō (中学校)", "symbol": "📘", "minAge": 12, "maxAge": 15, "tracks": ["General", "Technical"] },
+          { "replaces": "High School", "name": "Kōtōgakkō (高等学校)", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Daigaku (大学)", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Japan Self-Defense Forces (JSDF)",
+        "symbol": "🌸",
+        "minEnlistAge": 18,
+        "payScale": 1.1,
+        "branches": ["JGSDF (Ground)", "JMSDF (Maritime)", "JASDF (Air)"],
+        "specialForces": [
+          { "id": "sfgp", "name": "Special Forces Group (SFGp)", "tier": 1, "branch": "JGSDF (Ground)", "minFitness": 88, "minSmarts": 72, "bonus": 1.55 },
+          { "id": "sbu", "name": "Special Boarding Unit (SBU)", "tier": 1, "branch": "JMSDF (Maritime)", "minFitness": 88, "minSmarts": 70, "bonus": 1.55 }
+        ],
+        "medals": ["Defense Service Award", "Special Meritorious Medal"]
+      }
+    },
+
+    "pl": {
+      "name": "Poland",
+      "politics": {
+        "systemType": "Parliamentary Republic",
+        "regime": "semi_presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Sejm & Senate",
+        "termLength": 4,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "ko", "name": "Civic Coalition (KO)", "ideology": "Center / Liberal Conservatism", "symbol": "🧡", "axis": 0, "weight": 34 },
+          { "id": "pis", "name": "Law and Justice (PiS)", "ideology": "Right-Wing / National Conservatism", "symbol": "🦅", "axis": 1, "weight": 34 },
+          { "id": "konf", "name": "Confederation", "ideology": "Right-Wing / Libertarian Nationalism", "symbol": "⚔️", "axis": 2, "weight": 15 },
+          { "id": "nl", "name": "The Left (Lewica)", "ideology": "Center-Left / Social Democracy", "symbol": "🔴", "axis": -1, "weight": 17 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2005, "headOfState": "Aleksander Kwaśniewski", "headOfGov": "Leszek Miller", "coalition": ["nl"] },
+          { "from": 2006, "to": 2007, "headOfState": "Lech Kaczyński", "headOfGov": "Jarosław Kaczyński", "coalition": ["pis"] },
+          { "from": 2008, "to": 2010, "headOfState": "Lech Kaczyński", "headOfGov": "Donald Tusk", "coalition": ["ko"] },
+          { "from": 2011, "to": 2015, "headOfState": "Bronisław Komorowski", "headOfGov": "Donald Tusk", "coalition": ["ko"] },
+          { "from": 2016, "to": 2023, "headOfState": "Andrzej Duda", "headOfGov": "Mateusz Morawiecki", "coalition": ["pis"] },
+          { "from": 2024, "to": 2024, "headOfState": "Andrzej Duda", "headOfGov": "Donald Tusk", "coalition": ["ko", "nl"] },
+          { "from": 2025, "to": 2026, "headOfState": "Karol Nawrocki", "headOfGov": "Donald Tusk", "coalition": ["ko", "nl"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Marek", "Katarzyna", "Piotr", "Agnieszka", "Tomasz", "Joanna", "Michał", "Zofia", "Paweł", "Magdalena"],
+          "lastNames": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kamiński", "Zieliński", "Szymański", "Dąbrowski", "Kozłowski", "Mazur"]
+        }
+      },
+      "education": {
+        "gradingScale": "6 (Best) – 2 (Pass) – 1 (Fail)",
+        "diploma": "Matura",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Szkoła Podstawowa (I–III)", "symbol": "🎒", "minAge": 7, "maxAge": 10 },
+          { "replaces": "Middle School", "name": "Szkoła Podstawowa (IV–VIII)", "symbol": "📘", "minAge": 10, "maxAge": 15, "tracks": ["Liceum Ogólnokształcące", "Technikum", "Szkoła Branżowa"] },
+          { "replaces": "High School", "name": "Liceum / Technikum", "symbol": "🎓", "minAge": 15, "maxAge": 19 },
+          { "replaces": "University", "name": "Uniwersytet / Politechnika", "symbol": "🏛️", "minAge": 19 }
+        ]
+      },
+      "military": {
+        "forceName": "Wojsko Polskie",
+        "symbol": "🦅",
+        "minEnlistAge": 18,
+        "payScale": 0.95,
+        "branches": ["Wojska Lądowe", "Marynarka Wojenna", "Siły Powietrzne", "WOT (Territorial)"],
+        "specialForces": [
+          { "id": "grom", "name": "JW GROM", "tier": 1, "branch": "Wojska Lądowe", "minFitness": 92, "minSmarts": 74, "bonus": 1.65 },
+          { "id": "formoza", "name": "JW Formoza", "tier": 1, "branch": "Marynarka Wojenna", "minFitness": 90, "minSmarts": 70, "bonus": 1.58 },
+          { "id": "jwk", "name": "JW Komandosów (Lubliniec)", "tier": 2, "branch": "Wojska Lądowe", "minFitness": 84, "minSmarts": 65, "bonus": 1.38 }
+        ],
+        "medals": ["Krzyż Zasługi za Dzielność", "Order Krzyża Wojskowego", "Virtuti Militari"]
+      }
+    },
+
+    "ua": {
+      "name": "Ukraine",
+      "politics": {
+        "systemType": "Semi-Presidential Republic",
+        "regime": "semi_presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Verkhovna Rada",
+        "termLength": 5,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "snu", "name": "Servant of the People", "ideology": "Centrism / Pro-European", "symbol": "🟢", "axis": 0, "weight": 34 },
+          { "id": "es", "name": "European Solidarity", "ideology": "Center-Right / Pro-European", "symbol": "🔵", "axis": 1, "weight": 28 },
+          { "id": "batk", "name": "Batkivshchyna", "ideology": "Center / Social Populism", "symbol": "❤️", "axis": -1, "weight": 20 },
+          { "id": "holos", "name": "Holos", "ideology": "Center-Right / Liberalism", "symbol": "🟠", "axis": 0, "weight": 18 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2004, "headOfState": "Leonid Kuchma", "headOfGov": "Viktor Yanukovych", "coalition": ["batk"] },
+          { "from": 2005, "to": 2009, "headOfState": "Viktor Yushchenko", "headOfGov": "Yulia Tymoshenko", "coalition": ["batk"] },
+          { "from": 2010, "to": 2013, "headOfState": "Viktor Yanukovych", "headOfGov": "Mykola Azarov", "coalition": ["batk"] },
+          { "from": 2014, "to": 2018, "headOfState": "Petro Poroshenko", "headOfGov": "Volodymyr Groysman", "coalition": ["es"] },
+          { "from": 2019, "to": 2024, "headOfState": "Volodymyr Zelenskyy", "headOfGov": "Denys Shmyhal", "coalition": ["snu"] },
+          { "from": 2025, "to": 2025, "headOfState": "Volodymyr Zelenskyy", "headOfGov": "Yulia Svyrydenko", "coalition": ["snu"] },
+          { "from": 2026, "to": 2026, "headOfState": "Volodymyr Zelenskyy", "headOfGov": "Serhii Koretskyi", "coalition": ["snu"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Oleksandr", "Olena", "Dmytro", "Iryna", "Andrii", "Kateryna", "Taras", "Nataliia", "Bohdan", "Yuliia"],
+          "lastNames": ["Kovalenko", "Bondarenko", "Shevchenko", "Tkachenko", "Melnyk", "Savchenko", "Kravchenko", "Moroz", "Petrenko", "Lysenko"]
+        }
+      },
+      "education": {
+        "gradingScale": "12 (Best) – 4 (Pass) – 1 (Lowest)",
+        "diploma": "Atestat / NMT",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Pochatkova Shkola", "symbol": "🎒", "minAge": 6, "maxAge": 10 },
+          { "replaces": "Middle School", "name": "Himnaziya", "symbol": "📘", "minAge": 10, "maxAge": 15, "tracks": ["Academic Lyceum", "Vocational College"] },
+          { "replaces": "High School", "name": "Litsei", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Universytet", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Armed Forces of Ukraine (ZSU)",
+        "symbol": "🔱",
+        "minEnlistAge": 18,
+        "payScale": 0.9,
+        "branches": ["Ground Forces", "Air Force", "Naval Forces", "Air Assault Forces", "Unmanned Systems Forces"],
+        "specialForces": [
+          { "id": "sso", "name": "Special Operations Forces (SSO)", "tier": 1, "branch": "Ground Forces", "minFitness": 88, "minSmarts": 72, "bonus": 1.6 },
+          { "id": "alpha", "name": "CSO 'A' (Alpha Group)", "tier": 1, "branch": "Ground Forces", "minFitness": 90, "minSmarts": 75, "bonus": 1.65 }
+        ],
+        "medals": ["Cross of Military Merit", "Order of Bohdan Khmelnytsky", "Hero of Ukraine"]
+      }
+    },
+
+    "it": {
+      "name": "Italy",
+      "politics": {
+        "systemType": "Parliamentary Republic",
+        "regime": "parliamentary",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Italian Parliament",
+        "termLength": 5,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "fdi", "name": "Fratelli d'Italia", "ideology": "Right-Wing / National Conservatism", "symbol": "🔥", "axis": 2, "weight": 29 },
+          { "id": "pd", "name": "Partito Democratico", "ideology": "Center-Left / Social Democracy", "symbol": "🔴", "axis": -1, "weight": 25 },
+          { "id": "m5s", "name": "Movimento 5 Stelle", "ideology": "Populism / Progressive", "symbol": "⭐", "axis": -1, "weight": 15 },
+          { "id": "fi", "name": "Forza Italia", "ideology": "Center-Right / Liberal Conservatism", "symbol": "🩵", "axis": 1, "weight": 16 },
+          { "id": "lega", "name": "Lega", "ideology": "Right-Wing Populism", "symbol": "🔵", "axis": 2, "weight": 15 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2000, "headOfState": "Carlo Azeglio Ciampi", "headOfGov": "Giuliano Amato", "coalition": ["pd"] },
+          { "from": 2001, "to": 2005, "headOfState": "Carlo Azeglio Ciampi", "headOfGov": "Silvio Berlusconi", "coalition": ["fi", "lega"] },
+          { "from": 2006, "to": 2007, "headOfState": "Giorgio Napolitano", "headOfGov": "Romano Prodi", "coalition": ["pd"] },
+          { "from": 2008, "to": 2011, "headOfState": "Giorgio Napolitano", "headOfGov": "Silvio Berlusconi", "coalition": ["fi", "lega"] },
+          { "from": 2012, "to": 2013, "headOfState": "Giorgio Napolitano", "headOfGov": "Mario Monti", "coalition": ["pd", "fi"] },
+          { "from": 2014, "to": 2017, "headOfState": "Sergio Mattarella", "headOfGov": "Matteo Renzi", "coalition": ["pd"] },
+          { "from": 2018, "to": 2020, "headOfState": "Sergio Mattarella", "headOfGov": "Giuseppe Conte", "coalition": ["m5s", "pd"] },
+          { "from": 2021, "to": 2021, "headOfState": "Sergio Mattarella", "headOfGov": "Mario Draghi", "coalition": ["pd", "fi", "m5s"] },
+          { "from": 2022, "to": 2026, "headOfState": "Sergio Mattarella", "headOfGov": "Giorgia Meloni", "coalition": ["fdi", "fi", "lega"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Matteo", "Chiara", "Lorenzo", "Federica", "Alessandro", "Giulia", "Marco", "Elena", "Davide", "Silvia"],
+          "lastNames": ["Rossi", "Conti", "Moretti", "Barbieri", "Fontana", "Ferri", "Galli", "Marchetti", "Lombardi", "Santoro"]
+        }
+      },
+      "education": {
+        "gradingScale": "10 (Best) – 6 (Pass) – 1 / Maturità 100",
+        "diploma": "Diploma di Maturità",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Scuola Primaria", "symbol": "🎒", "minAge": 6, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Scuola Secondaria di I Grado", "symbol": "📘", "minAge": 11, "maxAge": 14, "tracks": ["Liceo", "Istituto Tecnico", "Istituto Professionale"] },
+          { "replaces": "High School", "name": "Liceo / Istituto Superiore", "symbol": "🎓", "minAge": 14, "maxAge": 19 },
+          { "replaces": "University", "name": "Università", "symbol": "🏛️", "minAge": 19 }
+        ]
+      },
+      "military": {
+        "forceName": "Forze Armate Italiane",
+        "symbol": "⭐",
+        "minEnlistAge": 18,
+        "payScale": 1.05,
+        "branches": ["Esercito Italiano", "Marina Militare", "Aeronautica Militare", "Carabinieri"],
+        "specialForces": [
+          { "id": "colmoschin", "name": "9º Reggimento 'Col Moschin'", "tier": 1, "branch": "Esercito Italiano", "minFitness": 90, "minSmarts": 70, "bonus": 1.58 },
+          { "id": "goi", "name": "COMSUBIN (GOI)", "tier": 1, "branch": "Marina Militare", "minFitness": 92, "minSmarts": 70, "bonus": 1.6 }
+        ],
+        "medals": ["Croce di Guerra", "Medaglia d'Argento al Valor Militare", "Medaglia d'Oro al Valor Militare"]
+      }
+    },
+
+    "es": {
+      "name": "Spain",
+      "politics": {
+        "systemType": "Parliamentary Constitutional Monarchy",
+        "regime": "constitutional_monarchy",
+        "headOfStateTitle": "Monarch",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Cortes Generales",
+        "termLength": 4,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "pp", "name": "Partido Popular (PP)", "ideology": "Center-Right / Conservatism", "symbol": "🔵", "axis": 1, "weight": 36 },
+          { "id": "psoe", "name": "PSOE", "ideology": "Center-Left / Social Democracy", "symbol": "🌹", "axis": -1, "weight": 31 },
+          { "id": "vox", "name": "Vox", "ideology": "Right-Wing / National Conservatism", "symbol": "🟢", "axis": 2, "weight": 19 },
+          { "id": "sumar", "name": "Sumar", "ideology": "Left-Wing / Progressive", "symbol": "🟣", "axis": -2, "weight": 14 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2003, "headOfState": "King Juan Carlos I", "headOfGov": "José María Aznar", "coalition": ["pp"] },
+          { "from": 2004, "to": 2011, "headOfState": "King Juan Carlos I", "headOfGov": "José Luis Rodríguez Zapatero", "coalition": ["psoe"] },
+          { "from": 2012, "to": 2013, "headOfState": "King Juan Carlos I", "headOfGov": "Mariano Rajoy", "coalition": ["pp"] },
+          { "from": 2014, "to": 2017, "headOfState": "King Felipe VI", "headOfGov": "Mariano Rajoy", "coalition": ["pp"] },
+          { "from": 2018, "to": 2026, "headOfState": "King Felipe VI", "headOfGov": "Pedro Sánchez", "coalition": ["psoe", "sumar"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Carlos", "Lucía", "Javier", "Isabel", "Álvaro", "Carmen", "Diego", "Marta", "Pablo", "Elena"],
+          "lastNames": ["Navarro", "Serrano", "Castillo", "Morales", "Ortega", "Vargas", "Mendoza", "Ramos", "Delgado", "Romero"],
+          "monarchs": [
+            { "name": "King Felipe VI", "maxYear": 2052 },
+            { "name": "Queen Leonor I", "maxYear": 2095 },
+            { "name": "King Alfonso XIV", "maxYear": 2105 }
+          ]
+        }
+      },
+      "education": {
+        "gradingScale": "10 (Best) – 5 (Pass) – 0",
+        "diploma": "Título de Bachiller",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Educación Primaria", "symbol": "🎒", "minAge": 6, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "ESO (Educación Secundaria)", "symbol": "📘", "minAge": 12, "maxAge": 16, "tracks": ["Bachillerato", "Formación Profesional"] },
+          { "replaces": "High School", "name": "Bachillerato / FP", "symbol": "🎓", "minAge": 16, "maxAge": 18 },
+          { "replaces": "University", "name": "Universidad", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Fuerzas Armadas Españolas",
+        "symbol": "🛡️",
+        "minEnlistAge": 18,
+        "payScale": 1.0,
+        "branches": ["Ejército de Tierra", "Armada Española", "Ejército del Aire y del Espacio"],
+        "specialForces": [
+          { "id": "moe", "name": "MOE (Mando de Operaciones Especiales)", "tier": 1, "branch": "Ejército de Tierra", "minFitness": 88, "minSmarts": 68, "bonus": 1.55 },
+          { "id": "fgne", "name": "FGNE (Guerra Naval Especial)", "tier": 1, "branch": "Armada Española", "minFitness": 90, "minSmarts": 70, "bonus": 1.58 }
+        ],
+        "medals": ["Cruz al Mérito Militar", "Medalla Militar", "Cruz Laureada de San Fernando"]
+      }
+    },
+
+    "ca": {
+      "name": "Canada",
+      "politics": {
+        "systemType": "Federal Parliamentary Monarchy",
+        "regime": "constitutional_monarchy",
+        "headOfStateTitle": "Monarch",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Parliament of Canada",
+        "termLength": 4,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "lpc", "name": "Liberal Party of Canada", "ideology": "Center / Liberalism", "symbol": "🍁", "axis": 0, "weight": 38 },
+          { "id": "cpc", "name": "Conservative Party of Canada", "ideology": "Center-Right / Conservatism", "symbol": "🔵", "axis": 1, "weight": 38 },
+          { "id": "ndp", "name": "New Democratic Party", "ideology": "Center-Left / Social Democracy", "symbol": "🟠", "axis": -1, "weight": 16 },
+          { "id": "bq", "name": "Bloc Québécois", "ideology": "Quebec Sovereignty", "symbol": "⚜️", "axis": 0, "weight": 8 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2003, "headOfState": "Queen Elizabeth II", "headOfGov": "Jean Chrétien", "coalition": ["lpc"] },
+          { "from": 2004, "to": 2005, "headOfState": "Queen Elizabeth II", "headOfGov": "Paul Martin", "coalition": ["lpc"] },
+          { "from": 2006, "to": 2015, "headOfState": "Queen Elizabeth II", "headOfGov": "Stephen Harper", "coalition": ["cpc"] },
+          { "from": 2016, "to": 2022, "headOfState": "Queen Elizabeth II", "headOfGov": "Justin Trudeau", "coalition": ["lpc"] },
+          { "from": 2023, "to": 2024, "headOfState": "King Charles III", "headOfGov": "Justin Trudeau", "coalition": ["lpc"] },
+          { "from": 2025, "to": 2026, "headOfState": "King Charles III", "headOfGov": "Mark Carney", "coalition": ["lpc"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Liam", "Chloé", "Noah", "Amélie", "Ethan", "Maya", "Samuel", "Claire", "Lucas", "Hannah"],
+          "lastNames": ["Tremblay", "MacLeod", "Bouchard", "Campbell", "Gagnon", "Fraser", "Deschamps", "Reid", "Pelletier", "Sutherland"],
+          "monarchs": [
+            { "name": "King Charles III", "maxYear": 2036 },
+            { "name": "King William V", "maxYear": 2068 },
+            { "name": "King George VII", "maxYear": 2105 }
+          ]
+        }
+      },
+      "education": {
+        "gradingScale": "A (80–100%) – D (50–59%) – F",
+        "diploma": "Secondary School Diploma",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Elementary School", "symbol": "🎒", "minAge": 5, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Junior High / Middle School", "symbol": "📘", "minAge": 12, "maxAge": 15, "tracks": ["Academic", "Applied"] },
+          { "replaces": "High School", "name": "Secondary School / CÉGEP", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "University / Polytechnic", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Canadian Armed Forces",
+        "symbol": "🍁",
+        "minEnlistAge": 18,
+        "payScale": 1.2,
+        "branches": ["Canadian Army", "Royal Canadian Navy", "Royal Canadian Air Force"],
+        "specialForces": [
+          { "id": "jtf2", "name": "Joint Task Force 2 (JTF 2)", "tier": 1, "branch": "Canadian Army", "minFitness": 92, "minSmarts": 75, "bonus": 1.65 },
+          { "id": "csor", "name": "CSOR (Special Operations Regiment)", "tier": 2, "branch": "Canadian Army", "minFitness": 84, "minSmarts": 68, "bonus": 1.4 }
+        ],
+        "medals": ["Medal of Military Valour", "Star of Military Valour", "Victoria Cross (Canada)"]
+      }
+    },
+
+    "au": {
+      "name": "Australia",
+      "politics": {
+        "systemType": "Federal Parliamentary Monarchy",
+        "regime": "constitutional_monarchy",
+        "headOfStateTitle": "Monarch",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Parliament of Australia",
+        "termLength": 3,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "alp", "name": "Australian Labor Party", "ideology": "Center-Left / Social Democracy", "symbol": "🔴", "axis": -1, "weight": 42 },
+          { "id": "lpa", "name": "Liberal-National Coalition", "ideology": "Center-Right / Liberal Conservatism", "symbol": "🔵", "axis": 1, "weight": 42 },
+          { "id": "ag", "name": "Australian Greens", "ideology": "Green Politics", "symbol": "🌿", "axis": -2, "weight": 16 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2007, "headOfState": "Queen Elizabeth II", "headOfGov": "John Howard", "coalition": ["lpa"] },
+          { "from": 2008, "to": 2010, "headOfState": "Queen Elizabeth II", "headOfGov": "Kevin Rudd", "coalition": ["alp"] },
+          { "from": 2011, "to": 2013, "headOfState": "Queen Elizabeth II", "headOfGov": "Julia Gillard", "coalition": ["alp"] },
+          { "from": 2014, "to": 2015, "headOfState": "Queen Elizabeth II", "headOfGov": "Tony Abbott", "coalition": ["lpa"] },
+          { "from": 2016, "to": 2018, "headOfState": "Queen Elizabeth II", "headOfGov": "Malcolm Turnbull", "coalition": ["lpa"] },
+          { "from": 2019, "to": 2021, "headOfState": "Queen Elizabeth II", "headOfGov": "Scott Morrison", "coalition": ["lpa"] },
+          { "from": 2022, "to": 2022, "headOfState": "Queen Elizabeth II", "headOfGov": "Anthony Albanese", "coalition": ["alp"] },
+          { "from": 2023, "to": 2026, "headOfState": "King Charles III", "headOfGov": "Anthony Albanese", "coalition": ["alp"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Lachlan", "Sophie", "Jack", "Matilda", "Callum", "Zoe", "Mitchell", "Grace", "Cooper", "Ruby"],
+          "lastNames": ["Henderson", "Gallagher", "McAllister", "Kemp", "O'Brien", "Dawson", "Fletcher", "Walsh", "Barton", "Cunningham"],
+          "monarchs": [
+            { "name": "King Charles III", "maxYear": 2036 },
+            { "name": "King William V", "maxYear": 2068 },
+            { "name": "King George VII", "maxYear": 2105 }
+          ]
+        }
+      },
+      "education": {
+        "gradingScale": "A (HD) – D (Pass) – E / ATAR",
+        "diploma": "Senior Secondary Certificate (ATAR)",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Primary School", "symbol": "🎒", "minAge": 5, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Junior Secondary (Years 7–10)", "symbol": "📘", "minAge": 12, "maxAge": 16, "tracks": ["ATAR Academic", "VET / TAFE"] },
+          { "replaces": "High School", "name": "Senior College (Years 11–12)", "symbol": "🎓", "minAge": 16, "maxAge": 18 },
+          { "replaces": "University", "name": "University / TAFE", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Australian Defence Force (ADF)",
+        "symbol": "🦘",
+        "minEnlistAge": 18,
+        "payScale": 1.2,
+        "branches": ["Australian Army", "Royal Australian Navy", "Royal Australian Air Force"],
+        "specialForces": [
+          { "id": "sasr", "name": "Special Air Service Regiment (SASR)", "tier": 1, "branch": "Australian Army", "minFitness": 92, "minSmarts": 72, "bonus": 1.65 },
+          { "id": "2cdo", "name": "2nd Commando Regiment", "tier": 2, "branch": "Australian Army", "minFitness": 86, "minSmarts": 66, "bonus": 1.42 }
+        ],
+        "medals": ["Medal for Gallantry", "Star of Gallantry", "Victoria Cross for Australia"]
+      }
+    },
+
+    "br": {
+      "name": "Brazil",
+      "politics": {
+        "systemType": "Federal Presidential Republic",
+        "regime": "presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "President",
+        "legislature": "National Congress",
+        "termLength": 4,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "pt", "name": "Workers' Party (PT)", "ideology": "Center-Left / Social Democracy", "symbol": "⭐", "axis": -1, "weight": 38 },
+          { "id": "pl", "name": "Liberal Party (PL)", "ideology": "Right-Wing / Conservatism", "symbol": "🔵", "axis": 2, "weight": 36 },
+          { "id": "psd", "name": "Social Democratic Party (PSD)", "ideology": "Centrism / Big Tent", "symbol": "🟢", "axis": 0, "weight": 15 },
+          { "id": "mdb", "name": "MDB", "ideology": "Centrism", "symbol": "🟡", "axis": 0, "weight": 11 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2002, "headOfState": "Fernando Henrique Cardoso", "headOfGov": "Fernando Henrique Cardoso", "coalition": ["mdb"] },
+          { "from": 2003, "to": 2010, "headOfState": "Luiz Inácio Lula da Silva", "headOfGov": "Luiz Inácio Lula da Silva", "coalition": ["pt"] },
+          { "from": 2011, "to": 2016, "headOfState": "Dilma Rousseff", "headOfGov": "Dilma Rousseff", "coalition": ["pt", "mdb"] },
+          { "from": 2017, "to": 2018, "headOfState": "Michel Temer", "headOfGov": "Michel Temer", "coalition": ["mdb"] },
+          { "from": 2019, "to": 2022, "headOfState": "Jair Bolsonaro", "headOfGov": "Jair Bolsonaro", "coalition": ["pl"] },
+          { "from": 2023, "to": 2026, "headOfState": "Luiz Inácio Lula da Silva", "headOfGov": "Luiz Inácio Lula da Silva", "coalition": ["pt", "psd"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Rafael", "Beatriz", "Gabriel", "Mariana", "Thiago", "Camila", "Eduardo", "Larissa", "Henrique", "Fernanda"],
+          "lastNames": ["Oliveira", "Pereira", "Costa", "Rodrigues", "Almeida", "Ferreira", "Carvalho", "Ribeiro", "Martins", "Araújo"]
+        }
+      },
+      "education": {
+        "gradingScale": "10.0 (Best) – 6.0 (Pass) – 0.0 / ENEM",
+        "diploma": "Certificado de Ensino Médio",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Ensino Fundamental I", "symbol": "🎒", "minAge": 6, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Ensino Fundamental II", "symbol": "📘", "minAge": 11, "maxAge": 15, "tracks": ["Regular", "Técnico Integrado"] },
+          { "replaces": "High School", "name": "Ensino Médio", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Universidade (Federal / Estadual)", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Forças Armadas Brasileiras",
+        "symbol": "🇧🇷",
+        "minEnlistAge": 18,
+        "payScale": 0.85,
+        "branches": ["Exército Brasileiro", "Marinha do Brasil", "Força Aérea Brasileira"],
+        "specialForces": [
+          { "id": "bfesp", "name": "1º BFEsp (Forças Especiais)", "tier": 1, "branch": "Exército Brasileiro", "minFitness": 88, "minSmarts": 68, "bonus": 1.55 },
+          { "id": "grumec", "name": "GRUMEC (Combat Divers)", "tier": 1, "branch": "Marinha do Brasil", "minFitness": 90, "minSmarts": 68, "bonus": 1.58 }
+        ],
+        "medals": ["Medalha Militar", "Ordem do Mérito Militar", "Cruz de Combate"]
+      }
+    },
+
+    "in": {
+      "name": "India",
+      "politics": {
+        "systemType": "Federal Parliamentary Republic",
+        "regime": "parliamentary",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Parliament of India (Lok Sabha)",
+        "termLength": 5,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "bjp", "name": "Bharatiya Janata Party (BJP)", "ideology": "Right-Wing / Conservatism", "symbol": "🪷", "axis": 1, "weight": 44 },
+          { "id": "inc", "name": "Indian National Congress (INC)", "ideology": "Center / Social Liberalism", "symbol": "✋", "axis": -1, "weight": 34 },
+          { "id": "aap", "name": "Aam Aadmi Party (AAP)", "ideology": "Center / Civic Populism", "symbol": "🧹", "axis": 0, "weight": 22 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2003, "headOfState": "A. P. J. Abdul Kalam", "headOfGov": "Atal Bihari Vajpayee", "coalition": ["bjp"] },
+          { "from": 2004, "to": 2011, "headOfState": "Pratibha Patil", "headOfGov": "Manmohan Singh", "coalition": ["inc"] },
+          { "from": 2012, "to": 2013, "headOfState": "Pranab Mukherjee", "headOfGov": "Manmohan Singh", "coalition": ["inc"] },
+          { "from": 2014, "to": 2016, "headOfState": "Pranab Mukherjee", "headOfGov": "Narendra Modi", "coalition": ["bjp"] },
+          { "from": 2017, "to": 2021, "headOfState": "Ram Nath Kovind", "headOfGov": "Narendra Modi", "coalition": ["bjp"] },
+          { "from": 2022, "to": 2026, "headOfState": "Droupadi Murmu", "headOfGov": "Narendra Modi", "coalition": ["bjp"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Arjun", "Ananya", "Vikram", "Priya", "Rohan", "Kavita", "Siddharth", "Meera", "Rajesh", "Neha"],
+          "lastNames": ["Sharma", "Deshmukh", "Nair", "Kulkarni", "Mehta", "Reddy", "Chatterjee", "Verma", "Rao", "Malhotra"]
+        }
+      },
+      "education": {
+        "gradingScale": "A1 (91–100%) – D (33%) – E",
+        "diploma": "Class XII Board Certificate",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Primary School (Classes I–V)", "symbol": "🎒", "minAge": 6, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Middle School (Classes VI–VIII)", "symbol": "📘", "minAge": 11, "maxAge": 14, "tracks": ["Science", "Commerce", "Humanities"] },
+          { "replaces": "High School", "name": "Senior Secondary (Classes IX–XII)", "symbol": "🎓", "minAge": 14, "maxAge": 18 },
+          { "replaces": "University", "name": "University / IIT / AIIMS", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Indian Armed Forces",
+        "symbol": "🦁",
+        "minEnlistAge": 18,
+        "payScale": 0.85,
+        "branches": ["Indian Army", "Indian Navy", "Indian Air Force"],
+        "specialForces": [
+          { "id": "parasf", "name": "Para (Special Forces)", "tier": 1, "branch": "Indian Army", "minFitness": 90, "minSmarts": 70, "bonus": 1.6 },
+          { "id": "marcos", "name": "MARCOS (Marine Commandos)", "tier": 1, "branch": "Indian Navy", "minFitness": 92, "minSmarts": 70, "bonus": 1.62 },
+          { "id": "garud", "name": "Garud Commando Force", "tier": 2, "branch": "Indian Air Force", "minFitness": 84, "minSmarts": 68, "bonus": 1.4 }
+        ],
+        "medals": ["Vir Chakra", "Maha Vir Chakra", "Param Vir Chakra"]
+      }
+    },
+
+    "kr": {
+      "name": "South Korea",
+      "politics": {
+        "systemType": "Presidential Republic",
+        "regime": "presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "President",
+        "legislature": "National Assembly",
+        "termLength": 5,
+        "maxTerms": 1,
+        "parties": [
+          { "id": "dpk", "name": "Democratic Party of Korea", "ideology": "Center-Left / Liberalism", "symbol": "🔵", "axis": -1, "weight": 44 },
+          { "id": "ppp", "name": "People Power Party", "ideology": "Right-Wing / Conservatism", "symbol": "🔴", "axis": 1, "weight": 42 },
+          { "id": "rkp", "name": "Rebuilding Korea Party", "ideology": "Center-Left / Reformist", "symbol": "🔷", "axis": -1, "weight": 14 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2002, "headOfState": "Kim Dae-jung", "headOfGov": "Kim Dae-jung", "coalition": ["dpk"] },
+          { "from": 2003, "to": 2007, "headOfState": "Roh Moo-hyun", "headOfGov": "Roh Moo-hyun", "coalition": ["dpk"] },
+          { "from": 2008, "to": 2012, "headOfState": "Lee Myung-bak", "headOfGov": "Lee Myung-bak", "coalition": ["ppp"] },
+          { "from": 2013, "to": 2016, "headOfState": "Park Geun-hye", "headOfGov": "Park Geun-hye", "coalition": ["ppp"] },
+          { "from": 2017, "to": 2021, "headOfState": "Moon Jae-in", "headOfGov": "Moon Jae-in", "coalition": ["dpk"] },
+          { "from": 2022, "to": 2024, "headOfState": "Yoon Suk Yeol", "headOfGov": "Yoon Suk Yeol", "coalition": ["ppp"] },
+          { "from": 2025, "to": 2026, "headOfState": "Lee Jae Myung", "headOfGov": "Lee Jae Myung", "coalition": ["dpk"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Min-jun", "Seo-yeon", "Ji-hoon", "Ha-yoon", "Do-hyun", "Ji-woo", "Hyun-woo", "Eun-ji", "Tae-young", "Su-jin"],
+          "lastNames": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Han"]
+        }
+      },
+      "education": {
+        "gradingScale": "Grade 1 (Top 4%) – Grade 9 / CSAT (Suneung)",
+        "diploma": "Godeung Hakgyo Diploma",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Chodeung Hakgyo (초등학교)", "symbol": "🎒", "minAge": 6, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Jung Hakgyo (중학교)", "symbol": "📘", "minAge": 12, "maxAge": 15, "tracks": ["General High", "Science/Foreign Lang", "Meister Vocational"] },
+          { "replaces": "High School", "name": "Godeung Hakgyo (고등학교)", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Daehakgyo (대학교)", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Republic of Korea Armed Forces",
+        "symbol": "☯️",
+        "minEnlistAge": 18,
+        "payScale": 1.0,
+        "branches": ["ROK Army", "ROK Navy", "ROK Air Force", "ROK Marine Corps"],
+        "specialForces": [
+          { "id": "707smb", "name": "707th Special Mission Group", "tier": 1, "branch": "ROK Army", "minFitness": 92, "minSmarts": 74, "bonus": 1.62 },
+          { "id": "udt", "name": "ROKN UDT/SEAL", "tier": 1, "branch": "ROK Navy", "minFitness": 92, "minSmarts": 70, "bonus": 1.6 }
+        ],
+        "medals": ["Order of Military Merit (Hwarang)", "Order of Military Merit (Eulji)", "Taegeuk Order of Military Merit"]
+      }
+    },
+
+    "tr": {
+      "name": "Turkey",
+      "politics": {
+        "systemType": "Presidential Republic",
+        "regime": "presidential",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "President",
+        "legislature": "Grand National Assembly",
+        "termLength": 5,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "akp", "name": "Justice and Development Party (AKP)", "ideology": "Right-Wing / Conservatism", "symbol": "💡", "axis": 1, "weight": 38 },
+          { "id": "chp", "name": "Republican People's Party (CHP)", "ideology": "Center-Left / Kemalism", "symbol": "🏹", "axis": -1, "weight": 38 },
+          { "id": "mhp", "name": "Nationalist Movement Party (MHP)", "ideology": "Right-Wing / Nationalism", "symbol": "🌙", "axis": 2, "weight": 12 },
+          { "id": "dem_tr", "name": "DEM Party", "ideology": "Left-Wing / Regionalism", "symbol": "🟣", "axis": -2, "weight": 12 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2002, "headOfState": "Ahmet Necdet Sezer", "headOfGov": "Bülent Ecevit", "coalition": ["chp"] },
+          { "from": 2003, "to": 2006, "headOfState": "Ahmet Necdet Sezer", "headOfGov": "Recep Tayyip Erdoğan", "coalition": ["akp"] },
+          { "from": 2007, "to": 2013, "headOfState": "Abdullah Gül", "headOfGov": "Recep Tayyip Erdoğan", "coalition": ["akp"] },
+          { "from": 2014, "to": 2026, "headOfState": "Recep Tayyip Erdoğan", "headOfGov": "Recep Tayyip Erdoğan", "coalition": ["akp", "mhp"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Kerem", "Zeynep", "Emre", "Defne", "Burak", "Elif", "Mert", "Selin", "Kaan", "Deniz"],
+          "lastNames": ["Yılmaz", "Kaya", "Demir", "Çelik", "Şahin", "Aydın", "Öztürk", "Arslan", "Koç", "Yıldız"]
+        }
+      },
+      "education": {
+        "gradingScale": "100 (Best) – 50 (Pass) – 0 / YKS",
+        "diploma": "Lise Diploması",
+        "stages": [
+          { "replaces": "Elementary School", "name": "İlkokul", "symbol": "🎒", "minAge": 6, "maxAge": 10 },
+          { "replaces": "Middle School", "name": "Ortaokul", "symbol": "📘", "minAge": 10, "maxAge": 14, "tracks": ["Fen Lisesi", "Anadolu Lisesi", "Meslek Lisesi"] },
+          { "replaces": "High School", "name": "Lise", "symbol": "🎓", "minAge": 14, "maxAge": 18 },
+          { "replaces": "University", "name": "Üniversite", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Turkish Armed Forces (TSK)",
+        "symbol": "☪️",
+        "minEnlistAge": 18,
+        "payScale": 0.9,
+        "branches": ["Land Forces", "Naval Forces", "Air Force"],
+        "specialForces": [
+          { "id": "okk", "name": "ÖKK (Bordo Bereliler)", "tier": 1, "branch": "Land Forces", "minFitness": 92, "minSmarts": 74, "bonus": 1.62 },
+          { "id": "sat", "name": "SAT (Underwater Offence)", "tier": 1, "branch": "Naval Forces", "minFitness": 90, "minSmarts": 70, "bonus": 1.58 }
+        ],
+        "medals": ["TSK Medal of Distinguished Courage", "TSK Medal of Honor"]
+      }
+    },
+
+    "ru": {
+      "name": "Russia",
+      "politics": {
+        "systemType": "Federal Semi-Presidential Republic",
+        "regime": "dominant_party",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Prime Minister",
+        "legislature": "Federal Assembly (State Duma)",
+        "termLength": 6,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "ur", "name": "United Russia", "ideology": "Conservatism / Statism", "symbol": "🐻", "axis": 1, "weight": 68 },
+          { "id": "kprf", "name": "CPRF", "ideology": "Communism / Marxism-Leninism", "symbol": "🚩", "axis": -2, "weight": 14 },
+          { "id": "ldpr", "name": "LDPR", "ideology": "Nationalism", "symbol": "🔵", "axis": 2, "weight": 10 },
+          { "id": "sr", "name": "A Just Russia", "ideology": "Social Conservatism", "symbol": "🟡", "axis": 0, "weight": 8 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2007, "headOfState": "Vladimir Putin", "headOfGov": "Mikhail Fradkov", "coalition": ["ur"] },
+          { "from": 2008, "to": 2011, "headOfState": "Dmitry Medvedev", "headOfGov": "Vladimir Putin", "coalition": ["ur"] },
+          { "from": 2012, "to": 2019, "headOfState": "Vladimir Putin", "headOfGov": "Dmitry Medvedev", "coalition": ["ur"] },
+          { "from": 2020, "to": 2026, "headOfState": "Vladimir Putin", "headOfGov": "Mikhail Mishustin", "coalition": ["ur"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Alexei", "Dmitry", "Sergei", "Andrei", "Elena", "Viktor", "Nikolai", "Tatiana", "Pavel", "Mikhail"],
+          "lastNames": ["Volkov", "Sokolov", "Morozov", "Lebedev", "Kozlov", "Novikov", "Orlov", "Smirnov", "Fedorov", "Petrov"]
+        }
+      },
+      "education": {
+        "gradingScale": "5 (Best) – 3 (Pass) – 2 (Fail) / EGE",
+        "diploma": "Attestat o Srednem Obrazovanii",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Nachalnaya Shkola", "symbol": "🎒", "minAge": 7, "maxAge": 11 },
+          { "replaces": "Middle School", "name": "Osnovnaya Shkola", "symbol": "📘", "minAge": 11, "maxAge": 16, "tracks": ["10–11th Grade (EGE)", "Kolledzh / Tekhnikum"] },
+          { "replaces": "High School", "name": "Srednyaya Shkola / Litsei", "symbol": "🎓", "minAge": 16, "maxAge": 18 },
+          { "replaces": "University", "name": "Universitet / Institut", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "Armed Forces of the Russian Federation",
+        "symbol": "★",
+        "minEnlistAge": 18,
+        "payScale": 0.9,
+        "branches": ["Ground Forces", "Navy (VMF)", "Aerospace Forces (VKS)", "Airborne Forces (VDV)"],
+        "specialForces": [
+          { "id": "sso_ru", "name": "Special Operations Forces (SSO)", "tier": 1, "branch": "Ground Forces", "minFitness": 90, "minSmarts": 72, "bonus": 1.6 },
+          { "id": "spetsnaz", "name": "Spetsnaz GRU", "tier": 2, "branch": "Ground Forces", "minFitness": 86, "minSmarts": 68, "bonus": 1.42 }
+        ],
+        "medals": ["Order of Courage", "Order of St. George", "Hero of the Russian Federation"]
+      }
+    },
+
+    "cn": {
+      "name": "China",
+      "politics": {
+        "systemType": "Unitary Socialist Republic",
+        "regime": "one_party",
+        "headOfStateTitle": "President",
+        "headOfGovTitle": "Premier",
+        "legislature": "National People's Congress",
+        "termLength": 5,
+        "maxTerms": 0,
+        "parties": [
+          { "id": "cpc", "name": "Communist Party of China (CPC)", "ideology": "Socialism with Chinese Characteristics", "symbol": "🚩", "axis": -1, "weight": 92 },
+          { "id": "cdl", "name": "China Democratic League", "ideology": "United Front / Intellectuals", "symbol": "📘", "axis": 0, "weight": 8 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2002, "headOfState": "Jiang Zemin", "headOfGov": "Zhu Rongji", "coalition": ["cpc"] },
+          { "from": 2003, "to": 2012, "headOfState": "Hu Jintao", "headOfGov": "Wen Jiabao", "coalition": ["cpc"] },
+          { "from": 2013, "to": 2022, "headOfState": "Xi Jinping", "headOfGov": "Li Keqiang", "coalition": ["cpc"] },
+          { "from": 2023, "to": 2026, "headOfState": "Xi Jinping", "headOfGov": "Li Qiang", "coalition": ["cpc"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Wei", "Jun", "Hao", "Ling", "Ming", "Chen", "Jian", "Yan", "Bo", "Xin"],
+          "lastNames": ["Wang", "Li", "Zhang", "Liu", "Chen", "Yang", "Zhao", "Huang", "Zhou", "Wu"]
+        }
+      },
+      "education": {
+        "gradingScale": "100 (Best) – 60 (Pass) / Gaokao 750",
+        "diploma": "Senior Secondary Diploma (Gaokao)",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Xiǎoxué (小学)", "symbol": "🎒", "minAge": 6, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Chūzhōng (初中)", "symbol": "📘", "minAge": 12, "maxAge": 15, "tracks": ["General Senior High", "Vocational High"] },
+          { "replaces": "High School", "name": "Gāozhōng (高中)", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "Dàxué (大学)", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "People's Liberation Army (PLA)",
+        "symbol": "⭐",
+        "minEnlistAge": 18,
+        "payScale": 0.95,
+        "branches": ["PLA Ground Force", "PLA Navy", "PLA Air Force", "PLA Rocket Force"],
+        "specialForces": [
+          { "id": "plaso", "name": "PLA Special Operations Forces", "tier": 1, "branch": "PLA Ground Force", "minFitness": 90, "minSmarts": 72, "bonus": 1.55 },
+          { "id": "jiaolong", "name": "Jiaolong Commandos", "tier": 1, "branch": "PLA Navy", "minFitness": 90, "minSmarts": 70, "bonus": 1.58 }
+        ],
+        "medals": ["Meritorious Service Medal", "Order of August First"]
+      }
+    },
+
+    "_default": {
+      "name": "National Framework",
+      "politics": {
+        "systemType": "Constitutional Republic",
+        "regime": "parliamentary",
+        "headOfStateTitle": "Head of State",
+        "headOfGovTitle": "Head of Government",
+        "legislature": "National Parliament",
+        "termLength": 4,
+        "maxTerms": 2,
+        "parties": [
+          { "id": "centrist", "name": "National Centrist Party", "ideology": "Centrism", "symbol": "⚖️", "axis": 0, "weight": 30 },
+          { "id": "progressive", "name": "Social Progressive Party", "ideology": "Center-Left", "symbol": "🔴", "axis": -1, "weight": 30 },
+          { "id": "conservative", "name": "Conservative Union", "ideology": "Center-Right", "symbol": "🔵", "axis": 1, "weight": 28 },
+          { "id": "green", "name": "Green Alliance", "ideology": "Environmentalism", "symbol": "🌿", "axis": -1, "weight": 12 }
+        ],
+        "timeline": [
+          { "from": 2000, "to": 2026, "headOfState": "National President", "headOfGov": "Incumbent Prime Minister", "coalition": ["centrist"] }
+        ],
+        "aiPool": {
+          "firstNames": ["Alex", "Elena", "Martin", "Clara", "Victor", "Sofia", "Daniel", "Nadia", "Samuel", "Laura"],
+          "lastNames": ["Novak", "Silva", "Keller", "Reyes", "Lind", "Vargas", "Costa", "Berg", "Alvarez", "Fischer"]
+        }
+      },
+      "education": {
+        "gradingScale": "100% (Best) – 50% (Pass)",
+        "diploma": "National Secondary Diploma",
+        "stages": [
+          { "replaces": "Elementary School", "name": "Primary School", "symbol": "🎒", "minAge": 6, "maxAge": 12 },
+          { "replaces": "Middle School", "name": "Lower Secondary School", "symbol": "📘", "minAge": 12, "maxAge": 15, "tracks": ["Academic", "Vocational"] },
+          { "replaces": "High School", "name": "Upper Secondary School", "symbol": "🎓", "minAge": 15, "maxAge": 18 },
+          { "replaces": "University", "name": "National University", "symbol": "🏛️", "minAge": 18 }
+        ]
+      },
+      "military": {
+        "forceName": "National Armed Forces",
+        "symbol": "⚔️",
+        "minEnlistAge": 18,
+        "payScale": 1.0,
+        "branches": ["Army", "Navy", "Air Force"],
+        "specialForces": [
+          { "id": "sof_t1", "name": "Special Operations Command (Tier 1)", "tier": 1, "branch": "Army", "minFitness": 88, "minSmarts": 70, "bonus": 1.55 },
+          { "id": "commando", "name": "Commando Battalion (Tier 2)", "tier": 2, "branch": "Army", "minFitness": 80, "minSmarts": 60, "bonus": 1.3 }
+        ],
+        "medals": ["Distinguished Service Medal", "Valor Cross", "National Medal of Honor"]
+      }
+    }
+  }
+}
