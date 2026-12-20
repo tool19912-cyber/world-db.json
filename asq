@@ -1,0 +1,1598 @@
+/*! NaBlooLife Mod: World Overhaul (2000–2100 Politics AI, Education & Military)
+ *  ID: world-overhaul | Version: 3.0.0
+ *  Requires: nabloo-mod-api.standalone.js + GitHub-hosted world-db.json
+ */
+(() => {
+  "use strict";
+
+  const MOD_META = {
+    id: "world-overhaul",
+    name: "World Overhaul (2000–2100)",
+    version: "3.0.0",
+  };
+
+  // =========================================================================
+  // 1. GITHUB REPOSITORY CONFIG (Edit owner & repo to match your GitHub)
+  // =========================================================================
+  const GITHUB = {
+    owner: "YOUR_GITHUB_USERNAME",
+    repo: "YOUR_REPO_NAME",
+    branch: "main",
+    dbFile: "world-db.json",
+  };
+
+  function githubUrls(filePath) {
+    const clean = String(filePath || "").replace(/^\/+/, "");
+    if (/^https?:\/\//i.test(clean)) return [clean];
+    const { owner, repo, branch } = GITHUB;
+    return [
+      `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${clean}`,
+      `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${clean}`,
+    ];
+  }
+
+  async function fetchJsonFromGitHub(filePath) {
+    const urls = githubUrls(filePath);
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status} (${url})`);
+        return await res.json();
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error(`Failed to fetch ${filePath}`);
+  }
+
+  async function loadDatabase() {
+    if (/YOUR_GITHUB_USERNAME|YOUR_REPO_NAME/i.test(`${GITHUB.owner}/${GITHUB.repo}`)) {
+      throw new Error("Configure GITHUB.owner and GITHUB.repo at the top of world-overhaul.mod.js.");
+    }
+    const root = await fetchJsonFromGitHub(GITHUB.dbFile);
+    if (!root || typeof root !== "object" || !root.countries) {
+      throw new Error('world-db.json must contain a top-level "countries" object.');
+    }
+
+    const db = {
+      schemaVersion: Number(root.schemaVersion) || 3,
+      dbVersion: String(root.dbVersion || "3.0"),
+      timelineRange: {
+        minYear: Number(root.timelineRange?.minYear) || 2000,
+        maxYear: Number(root.timelineRange?.maxYear) || 2100,
+        historicalCutoff: Number(root.timelineRange?.historicalCutoff) || 2026,
+      },
+      aliases: root.aliases || {},
+      politicalOffices: Array.isArray(root.politicalOffices) ? root.politicalOffices : [],
+      militaryGlobal: root.militaryGlobal || { enlistedRanks: [], officerRanks: [], mosList: [], operations: [] },
+      countries: { ...root.countries },
+    };
+
+    if (Array.isArray(root.shards) && root.shards.length) {
+      const results = await Promise.allSettled(root.shards.map((p) => fetchJsonFromGitHub(p)));
+      for (const r of results) {
+        if (r.status === "fulfilled" && r.value) {
+          if (r.value.countries) Object.assign(db.countries, r.value.countries);
+          if (r.value.aliases) Object.assign(db.aliases, r.value.aliases);
+        }
+      }
+    }
+    return db;
+  }
+
+  // =========================================================================
+  // 2. MOD INITIALIZATION
+  // =========================================================================
+  function initMod(NABLOO, extraMeta) {
+    return NABLOO.mod({ ...MOD_META, ...(extraMeta || {}) }, (m) => {
+      const { game, ui, lib, is } = m;
+
+      let db = null;
+      let dbPromise = null;
+
+      function ensureDB() {
+        if (db) return Promise.resolve(db);
+        if (!dbPromise) {
+          dbPromise = loadDatabase()
+            .then((loaded) => {
+              db = loaded;
+              scheduleEduSync();
+              m.log(`Loaded world-db.json v${db.dbVersion} (${Object.keys(db.countries).length} nations).`);
+              return db;
+            })
+            .catch((err) => {
+              dbPromise = null;
+              throw err;
+            });
+        }
+        return dbPromise;
+      }
+
+      async function withDB(fn) {
+        if (!game.state) return game.notice("No Active Life", "Start or load a life first.");
+        try {
+          await ensureDB();
+        } catch (err) {
+          return game.notice("GitHub Database Error", err.message);
+        }
+        return fn();
+      }
+
+      // ---- Core Helpers
+      function safeSave() {
+        try {
+          if (typeof window.blSaveLife === "function") window.blSaveLife();
+          else game.save();
+        } catch (e) {
+          m.log("Save skipped:", e);
+        }
+      }
+
+      function currentYear() {
+        const s = game.state;
+        if (!s) return 2026;
+        const by = Number(s.birthYear);
+        const age = Number(s.age) || 0;
+        if (Number.isFinite(by) && by > 1500) return by + age;
+        const yr = Number(s.year);
+        if (Number.isFinite(yr) && yr > 1500) return yr;
+        return s.era === "1800s" ? 1850 + age : 2026;
+      }
+
+      function resolveCountryCode() {
+        if (!db || !game.state) return "_default";
+        const raw = String(game.state.country || "").toLowerCase().trim();
+        if (!raw) return "_default";
+        const aliased = db.aliases[raw] || raw;
+        if (db.countries[aliased]) return aliased;
+
+        const nativeName =
+          typeof COUNTRIES === "object" && COUNTRIES[game.state.country]?.[0]
+            ? String(COUNTRIES[game.state.country][0]).toLowerCase()
+            : raw;
+
+        for (const [k, v] of Object.entries(db.countries)) {
+          if (k === "_default") continue;
+          if (String(v.name || "").toLowerCase() === nativeName) return k;
+        }
+        return "_default";
+      }
+
+      function getCountryPack() {
+        const code = resolveCountryCode();
+        const pack = db.countries[code] || db.countries._default;
+        const displayName =
+          typeof COUNTRIES === "object" && COUNTRIES[game.state?.country]?.[0]
+            ? COUNTRIES[game.state.country][0]
+            : pack.name;
+        return { code, displayName, pack };
+      }
+
+      function moneyDelta(amount, logText) {
+        if (!game.state || game.state.dead) return;
+        game.addMoney(Math.round(amount));
+        if (logText) m.say(logText);
+      }
+
+      function infoBlock(html) {
+        return `<div style="padding:10px 16px;font:500 13px/1.55 system-ui,sans-serif;opacity:.92">${html}</div>`;
+      }
+
+      // ---- Per-Life State Accessors
+      function getEduState() {
+        let edu = m.life.get("edu", null);
+        if (!edu) {
+          edu = { track: null, gpa: 75, lastStudyYear: -1 };
+          m.life.set("edu", edu);
+        }
+        return edu;
+      }
+
+      function getPolState() {
+        let pol = m.life.get("pol", null);
+        if (!pol) {
+          pol = { partyId: null, officeId: null, termYearsLeft: 0, approval: 55, campaigns: 0, lastCampaignYear: -1, lastBillYear: -1 };
+          m.life.set("pol", pol);
+        }
+        return pol;
+      }
+
+      function getMilState() {
+        let mil = m.life.get("mil", null);
+        if (!mil) {
+          mil = {
+            active: false,
+            veteran: false,
+            dishonorable: false,
+            retired: false,
+            pension: 0,
+            branch: null,
+            track: null,
+            rankIndex: 0,
+            mos: null,
+            yearsServed: 0,
+            deployments: 0,
+            sofUnit: null,
+            sofQualified: false,
+            sofCooldownYear: 0,
+            lastTrainedYear: -1,
+            lastDeployedYear: -1,
+            lastPromotionYear: -1,
+            medals: [],
+          };
+          m.life.set("mil", mil);
+        }
+        return mil;
+      }
+
+      function getWorldSimStore() {
+        let store = m.life.get("worldPolAI", null);
+        if (!store) {
+          store = {};
+          m.life.set("worldPolAI", store);
+        }
+        return store;
+      }
+
+      // =====================================================================
+      // 3. 2000–2026 HISTORICAL + 2027–2100 REALISTIC POLITICAL AI ENGINE
+      // =====================================================================
+      function genPersonName(pack, rng, avoidName) {
+        const pool = pack.politics?.aiPool || db.countries._default.politics.aiPool;
+        const firsts = pool.firstNames || ["Alex", "Elena"];
+        const lasts = pool.lastNames || ["Novak", "Keller"];
+        for (let tries = 0; tries < 8; tries++) {
+          const name = `${firsts[Math.floor(rng() * firsts.length)]} ${lasts[Math.floor(rng() * lasts.length)]}`;
+          if (name !== avoidName) return name;
+        }
+        return `${firsts[0]} ${lasts[0]}`;
+      }
+
+      function resolveMonarch(pack, year, fallback) {
+        const list = pack.politics?.aiPool?.monarchs;
+        if (!Array.isArray(list) || !list.length) return fallback;
+        const found = list.find((item) => year <= item.maxYear);
+        return found ? found.name : list[list.length - 1].name;
+      }
+
+      function getActiveParties(pack, year) {
+        const list = pack.politics?.parties || db.countries._default.politics.parties;
+        const filtered = list.filter((p) => (p.fromYear == null || year >= p.fromYear) && (p.toYear == null || year <= p.toYear));
+        return filtered.length ? filtered : list;
+      }
+
+      function simulateElection(pack, sim, year, rng, isSnap) {
+        const pol = pack.politics;
+        const parties = getActiveParties(pack, year);
+        const regime = pol.regime || "parliamentary";
+
+        // Compute realistic vote shares with incumbent fatigue & ideological momentum
+        const rawScores = parties.map((p) => {
+          const isIncumbent = sim.coalition.includes(p.id);
+          const fatigue = isIncumbent ? Math.max(0.76, 1 - sim.termsInPower * 0.065) : 1 + Math.min(0.18, sim.termsInPower * 0.03);
+          const approvalBias = isIncumbent ? 0.85 + (sim.approval / 100) * 0.35 : 1.0;
+          const shock = 0.82 + rng() * 0.38;
+          return { party: p, score: Math.max(2, (p.weight || 15) * fatigue * approvalBias * shock) };
+        });
+
+        const total = rawScores.reduce((a, b) => a + b.score, 0);
+        const results = rawScores
+          .map((x) => ({ party: x.party, share: Math.round((x.score / total) * 1000) / 10 }))
+          .sort((a, b) => b.share - a.share);
+
+        let coalition = [];
+        let leadParty = results[0].party;
+        let sameLead = sim.coalition[0] === leadParty.id;
+
+        if (regime === "one_party") {
+          leadParty = parties[0];
+          coalition = [leadParty.id];
+          sameLead = true;
+        } else if (regime === "dominant_party") {
+          // Dominant party holds power unless approval drops dramatically
+          leadParty = sim.approval < 28 && results[1] && rng() < 0.35 ? results[1].party : parties[0];
+          coalition = [leadParty.id];
+          sameLead = sim.coalition[0] === leadParty.id;
+        } else if (regime === "presidential") {
+          // Two-round / plurality winner among top contenders
+          leadParty = results[0].party;
+          coalition = [leadParty.id];
+          sameLead = sim.coalition[0] === leadParty.id;
+        } else {
+          // Parliamentary / Constitutional Monarchy / Semi-Presidential coalition builder (>50% majority)
+          coalition = [leadParty.id];
+          let seatSum = results[0].share;
+          const partners = results
+            .slice(1)
+            .sort((a, b) => Math.abs(a.party.axis - leadParty.axis) - Math.abs(b.party.axis - leadParty.axis) || b.share - a.share);
+          for (const cand of partners) {
+            if (seatSum > 50.5) break;
+            if (Math.abs(cand.party.axis - leadParty.axis) <= 2) {
+              coalition.push(cand.party.id);
+              seatSum += cand.share;
+            }
+          }
+        }
+
+        // Determine leadership transitions respecting term limits & natural turnover
+        const maxTerms = Number(pol.maxTerms) || 0;
+        let headOfGov = sim.headOfGov;
+        let headOfState = sim.headOfState;
+        let govTerms = sameLead ? sim.govTerms + 1 : 1;
+        let stateTerms = sim.stateTerms;
+
+        if (regime === "constitutional_monarchy") {
+          headOfState = resolveMonarch(pack, year, headOfState);
+          if (!sameLead || govTerms > 3 || (sim.approval < 38 && rng() < 0.6)) {
+            headOfGov = genPersonName(pack, rng, headOfGov);
+            govTerms = 1;
+          }
+        } else if (regime === "presidential") {
+          const termLimited = maxTerms > 0 && govTerms > maxTerms;
+          if (!sameLead || termLimited || rng() < 0.25) {
+            headOfGov = genPersonName(pack, rng, headOfGov);
+            headOfState = headOfGov;
+            govTerms = 1;
+          } else {
+            headOfState = headOfGov;
+          }
+        } else if (regime === "semi_presidential") {
+          stateTerms += 1;
+          if ((maxTerms > 0 && stateTerms > maxTerms) || (!sameLead && rng() < 0.7)) {
+            headOfState = genPersonName(pack, rng, headOfState);
+            stateTerms = 1;
+          }
+          if (!sameLead || govTerms > 2 || rng() < 0.55) {
+            headOfGov = genPersonName(pack, rng, headOfGov);
+            govTerms = 1;
+          }
+        } else if (regime === "one_party" || regime === "dominant_party") {
+          stateTerms += 1;
+          if (stateTerms >= 3 || (year >= 2032 && rng() < 0.38)) {
+            headOfState = genPersonName(pack, rng, headOfState);
+            stateTerms = 1;
+          }
+          if (govTerms >= 2 || rng() < 0.45) {
+            headOfGov = genPersonName(pack, rng, headOfGov);
+            govTerms = 1;
+          }
+        } else {
+          // Parliamentary Republic
+          stateTerms += 1;
+          if (stateTerms >= 2 || rng() < 0.45) {
+            headOfState = genPersonName(pack, rng, headOfState);
+            stateTerms = 1;
+          }
+          if (!sameLead || govTerms > 3 || (sim.approval < 40 && rng() < 0.55)) {
+            headOfGov = genPersonName(pack, rng, headOfGov);
+            govTerms = 1;
+          }
+        }
+
+        const termLen = Math.max(3, Number(pol.termLength) || 4);
+        sim.headOfState = headOfState;
+        sim.headOfGov = headOfGov;
+        sim.coalition = coalition;
+        sim.govTerms = govTerms;
+        sim.stateTerms = stateTerms;
+        sim.termsInPower = sameLead ? sim.termsInPower + 1 : 1;
+        sim.approval = Math.round(48 + rng() * 22);
+        sim.nextElectionYear = year + termLen;
+        sim.lastElectionSummary = `${year}${isSnap ? " (Snap)" : ""}: ${leadParty.name} (${results[0].share}%)`;
+
+        sim.history.push({
+          from: year,
+          to: Math.min(db.timelineRange.maxYear, year + termLen - 1),
+          headOfState,
+          headOfGov,
+          coalition: [...coalition],
+          summary: sim.lastElectionSummary,
+          ai: true,
+        });
+      }
+
+      function getPoliticalSnapshot(code, pack, rawYear) {
+        const { minYear, maxYear, historicalCutoff } = db.timelineRange;
+        const year = lib.clamp(rawYear, minYear, maxYear);
+        const hist = pack.politics?.timeline || db.countries._default.politics.timeline;
+
+        // 2000–2026: Strict real-world historical data
+        if (year <= historicalCutoff) {
+          const entry = hist.find((e) => year >= e.from && year <= e.to) || hist[hist.length - 1];
+          return {
+            year,
+            mode: "historical",
+            headOfState: entry.headOfState,
+            headOfGov: entry.headOfGov,
+            coalition: entry.coalition || [],
+            approval: 52,
+            nextElectionYear: historicalCutoff + 1,
+            lastElectionSummary: `Historical Era (${entry.from}–${entry.to})`,
+            parties: getActiveParties(pack, year),
+            history: hist.filter((e) => e.from <= year),
+          };
+        }
+
+        // 2027–2100: Persistent procedural Political AI
+        const worldStore = getWorldSimStore();
+        let sim = worldStore[code];
+        const lifeId = game.state?.lifeId || "life";
+
+        if (!sim) {
+          const lastHist = hist[hist.length - 1];
+          const termLen = Math.max(3, Number(pack.politics?.termLength) || 4);
+          sim = {
+            lastYear: historicalCutoff,
+            headOfState: lastHist.headOfState,
+            headOfGov: lastHist.headOfGov,
+            coalition: [...(lastHist.coalition || [])],
+            govTerms: 1,
+            stateTerms: 1,
+            termsInPower: 1,
+            approval: 54,
+            nextElectionYear: historicalCutoff + Math.min(termLen, 3),
+            lastElectionSummary: `Transition from ${historicalCutoff}`,
+            history: [],
+          };
+          worldStore[code] = sim;
+        }
+
+        for (let y = sim.lastYear + 1; y <= year; y++) {
+          const rng = lib.seed(`${lifeId}:${code}:${y}:pol`);
+
+          // Constitutional monarch longevity check every year
+          if (pack.politics?.regime === "constitutional_monarchy") {
+            sim.headOfState = resolveMonarch(pack, y, sim.headOfState);
+          }
+
+          // Yearly approval drift (realistic economic/political cycles)
+          sim.approval = lib.clamp(Math.round(sim.approval + (rng() - 0.52) * 14), 18, 84);
+
+          // Check scheduled election or parliamentary snap election
+          const isParl = ["parliamentary", "constitutional_monarchy", "semi_presidential"].includes(pack.politics?.regime);
+          const snapTrigger = isParl && sim.approval < 30 && y < sim.nextElectionYear && rng() < 0.4;
+
+          if (y >= sim.nextElectionYear || snapTrigger) {
+            if (sim.history.length) {
+              sim.history[sim.history.length - 1].to = y - 1;
+            }
+            simulateElection(pack, sim, y, rng, snapTrigger);
+          }
+          sim.lastYear = y;
+        }
+
+        return {
+          year,
+          mode: "ai",
+          headOfState: sim.headOfState,
+          headOfGov: sim.headOfGov,
+          coalition: sim.coalition,
+          approval: sim.approval,
+          nextElectionYear: sim.nextElectionYear,
+          lastElectionSummary: sim.lastElectionSummary,
+          parties: getActiveParties(pack, year),
+          history: [...hist, ...sim.history],
+        };
+      }
+
+      // =====================================================================
+      // 4. STATS, STATES, ACHIEVEMENTS & SETTINGS
+      // =====================================================================
+      m.stats.define({ id: "mil_fitness", name: "Military Fitness", start: 60, min: 0, max: 100, color: "#34c759" });
+      m.stats.define({ id: "mil_discipline", name: "Discipline", start: 65, min: 0, max: 100, color: "#0a84ff" });
+      m.stats.define({ id: "mil_morale", name: "Unit Morale", start: 70, min: 0, max: 100, color: "#ff9f0a" });
+      m.stats.define({ id: "mil_valor", name: "Valor & Prestige", start: 10, min: 0, max: 100, color: "#bf5af2" });
+
+      try { m.defineState("wpeInMilitary", () => !!getMilState()?.active); } catch {}
+      try { m.defineState("wpeSpecialForces", () => !!getMilState()?.sofQualified); } catch {}
+      try { m.defineState("wpeVeteran", () => !!getMilState()?.veteran); } catch {}
+
+      m.achievements.add({ id: "sof_operator", title: "Tip of the Spear", text: "Pass Special Forces selection and earn your badge." });
+      m.achievements.add({ id: "mil_retiree", title: "20 Years of Service", text: "Retire from the Armed Forces with a lifetime pension." });
+      m.achievements.add({ id: "head_of_gov", title: "Head of Government", text: "Win election to lead your nation's government." });
+
+      m.settings.add({
+        id: "enableEduDom",
+        type: "toggle",
+        title: "Localize School UI Labels",
+        text: "Replace American school names with local frameworks",
+        default: true,
+        onChange: () => scheduleEduSync(),
+      });
+      m.settings.add({
+        id: "hardcoreCombat",
+        type: "toggle",
+        title: "Hardcore Combat Mortality",
+        text: "High-risk combat tours & SOF raids can be fatal",
+        default: true,
+      });
+
+      // =====================================================================
+      // 5. DISPLAY-BOUNDARY EDUCATION LOCALIZATION (Reversible & Leak-Free)
+      // =====================================================================
+      const nativeTextMap = new WeakMap();
+      const trackedNodes = new Set();
+      let eduObserver = null;
+      let syncBusy = false;
+      let rafId = null;
+      const IGNORE_SELECTOR = 'script,style,textarea,input,select,option,[contenteditable="true"],[data-wpe-verbatim]';
+
+      function restoreEducationDom() {
+        syncBusy = true;
+        try {
+          for (const node of trackedNodes) {
+            if (node.isConnected && nativeTextMap.has(node)) {
+              node.nodeValue = nativeTextMap.get(node);
+            }
+          }
+          trackedNodes.clear();
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      function syncEducationDom() {
+        if (syncBusy || !db) return;
+        if (!m.settings.get("enableEduDom") || !game.state) {
+          restoreEducationDom();
+          return;
+        }
+        const { pack } = getCountryPack();
+        const stages = pack.education?.stages || [];
+        if (!stages.length) return;
+
+        syncBusy = true;
+        try {
+          for (const n of trackedNodes) {
+            if (!n.isConnected) trackedNodes.delete(n);
+          }
+          const root = document.querySelector(".phone") || document.body;
+          if (!root) return;
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            if (!parent || parent.closest(IGNORE_SELECTOR)) continue;
+            const orig = nativeTextMap.has(node) ? nativeTextMap.get(node) : node.nodeValue;
+            if (!orig || orig.length > 160) continue;
+
+            let updated = orig;
+            for (const stg of stages) {
+              if (!stg.replaces || stg.replaces === stg.name) continue;
+              const rx = new RegExp(`\\b${stg.replaces.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
+              if (rx.test(updated)) {
+                updated = updated.replace(rx, `${stg.symbol ? stg.symbol + " " : ""}${stg.name}`);
+              }
+            }
+            if (updated !== node.nodeValue) {
+              if (!nativeTextMap.has(node)) nativeTextMap.set(node, orig);
+              node.nodeValue = updated;
+              trackedNodes.add(node);
+            }
+          }
+        } finally {
+          syncBusy = false;
+        }
+      }
+
+      function scheduleEduSync() {
+        if (rafId !== null) return;
+        const run = () => {
+          rafId = null;
+          syncEducationDom();
+        };
+        rafId = typeof requestAnimationFrame === "function" ? requestAnimationFrame(run) : setTimeout(run, 16);
+      }
+
+      function startEduObserver() {
+        const target = document.querySelector(".phone") || document.body;
+        if (!target || eduObserver) return;
+        eduObserver = new MutationObserver(() => {
+          if (!syncBusy && m.settings.get("enableEduDom")) scheduleEduSync();
+        });
+        eduObserver.observe(target, { childList: true, subtree: true, characterData: true });
+      }
+
+      startEduObserver();
+      m.cleanup(() => {
+        if (rafId !== null) {
+          if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+          else clearTimeout(rafId);
+          rafId = null;
+        }
+        if (eduObserver) {
+          eduObserver.disconnect();
+          eduObserver = null;
+        }
+        restoreEducationDom();
+      });
+
+      // =====================================================================
+      // 6. HUB SCREEN
+      // =====================================================================
+      function openHub() {
+        withDB(() => {
+          const { code, displayName, pack } = getCountryPack();
+          const year = currentYear();
+          const snap = getPoliticalSnapshot(code, pack, year);
+          const mil = getMilState();
+          const pol = getPolState();
+          const party = snap.parties.find((p) => p.id === pol.partyId);
+          const leaderName = pol.officeId === "leader" ? `${game.player.first} ${game.player.last || ""}`.trim() : snap.headOfGov;
+
+          ui.screen({
+            title: "WORLD OVERHAUL",
+            sub: `${displayName} · ${year} (${snap.mode === "ai" ? "AI Era" : "Historical"})`,
+            back: () => ui.close(),
+            sections: [
+              {
+                title: "National Systems",
+                rows: [
+                  {
+                    title: "Politics & Timeline (2000–2100)",
+                    text: `${leaderName} (${pack.politics.headOfGovTitle}) · Party: ${party ? party.name : "Independent"}`,
+                    icon: "emoji/1f3db.png",
+                    onClick: openPoliticsScreen,
+                  },
+                  {
+                    title: "Localized Education Framework",
+                    text: `${pack.education.diploma} · ${pack.education.gradingScale}`,
+                    icon: "emoji/1f393.png",
+                    onClick: openEducationScreen,
+                  },
+                  {
+                    title: `Military Command (${pack.military.forceName})`,
+                    text: mil.active
+                      ? `${currentRankObj(mil).title}${mil.sofQualified ? " · SOF" : ""} · ${mil.branch}`
+                      : mil.retired
+                      ? `Retired Veteran · Pension ${lib.compact(mil.pension)}/yr`
+                      : mil.veteran
+                      ? "Honorable Veteran"
+                      : "Enlistment, Officer OCS & Special Forces",
+                    icon: "emoji/1f396.png",
+                    onClick: openMilitaryScreen,
+                  },
+                ],
+              },
+              {
+                title: "Options",
+                rows: [
+                  {
+                    title: "Mod Settings",
+                    text: "School UI localization & Hardcore combat mortality",
+                    icon: "ui/gear.png",
+                    onClick: () => m.settings.open(),
+                  },
+                ],
+              },
+            ],
+          });
+        });
+      }
+
+      // =====================================================================
+      // 7. POLITICS & 2000–2100 TIMELINE SCREENS
+      // =====================================================================
+      function openPoliticsScreen() {
+        withDB(() => {
+          const { code, displayName, pack } = getCountryPack();
+          const year = currentYear();
+          const snap = getPoliticalSnapshot(code, pack, year);
+          const pol = getPolState();
+          const mil = getMilState();
+          const myOffice = db.politicalOffices.find((o) => o.id === pol.officeId);
+          const leaderName = pol.officeId === "leader" ? `${game.player.first} ${game.player.last || ""}`.trim() : snap.headOfGov;
+          const rulingNames = snap.coalition
+            .map((id) => snap.parties.find((p) => p.id === id)?.name || id)
+            .join(" + ");
+
+          ui.screen({
+            title: `${displayName.toUpperCase()} POLITICS`,
+            sub: `${pack.politics.systemType} · ${year}`,
+            back: openHub,
+            sections: [
+              {
+                title: snap.mode === "ai" ? "AI-Simulated Government (2027–2100)" : "Historical Government (2000–2026)",
+                html: infoBlock(
+                  `<b>${lib.esc(pack.politics.headOfStateTitle)}:</b> ${lib.esc(snap.headOfState)}<br>` +
+                  `<b>${lib.esc(pack.politics.headOfGovTitle)}:</b> ${lib.esc(leaderName)}<br>` +
+                  `<b>Legislature:</b> ${lib.esc(pack.politics.legislature)} (${pack.politics.termLength}-yr term)<br>` +
+                  `<b>Ruling Coalition:</b> ${lib.esc(rulingNames || "N/A")}<br>` +
+                  (snap.mode === "ai"
+                    ? `<b>Gov. Approval:</b> ${snap.approval}% · <b>Next Election:</b> ${snap.nextElectionYear}<br><b>Last Result:</b> ${lib.esc(snap.lastElectionSummary)}`
+                    : `<b>Timeline Status:</b> ${lib.esc(snap.lastElectionSummary)}`) +
+                  (myOffice ? `<br><b>Your Office:</b> ${lib.esc(myOffice.title)} (${pol.termYearsLeft} yrs left · Approval ${pol.approval}%)` : "")
+                ),
+              },
+              {
+                title: "Political Parties & Ideologies",
+                rows: snap.parties.map((p) => ({
+                  title: `${p.symbol} ${p.name}${pol.partyId === p.id ? " ✓" : ""}`,
+                  text: p.ideology,
+                  onClick: async () => {
+                    if (game.age < 16) return ui.toast("Minimum age to join a political party is 16.");
+                    if (!(await ui.yesNo("Party Membership", `Join ${p.name} (${p.ideology})?`, "Join", "Cancel"))) return;
+                    pol.partyId = p.id;
+                    m.say(`Joined <b>${lib.esc(p.name)}</b> (${lib.esc(p.ideology)}).`);
+                    safeSave();
+                    openPoliticsScreen();
+                  },
+                })),
+              },
+              {
+                title: "Career & Chronicle",
+                rows: [
+                  {
+                    title: "Run for Public Office",
+                    text: mil.veteran ? "Veteran status boosts campaign credibility" : "Contest elections under your party banner",
+                    onClick: () => runForOffice(pack, snap, pol, mil),
+                  },
+                  {
+                    title: "View National Political Timeline",
+                    text: `Administrations from 2000 through ${snap.year}`,
+                    onClick: () => openPoliticalTimeline(displayName, pack, snap),
+                  },
+                  ...(myOffice
+                    ? [
+                        {
+                          title: "Sponsor National Policy Bill",
+                          text: "Shape national policy and raise approval (1/yr)",
+                          onClick: () => sponsorPolicy(pol),
+                        },
+                        {
+                          title: "Resign from Office",
+                          text: `Step down as ${myOffice.title}`,
+                          onClick: async () => {
+                            if (!(await ui.yesNo("Resign", `Resign as ${myOffice.title}?`, "Resign", "Stay"))) return;
+                            m.say(`Resigned from office as <b>${lib.esc(myOffice.title)}</b>.`);
+                            pol.officeId = null;
+                            pol.termYearsLeft = 0;
+                            safeSave();
+                            openPoliticsScreen();
+                          },
+                        },
+                      ]
+                    : []),
+                ],
+              },
+            ],
+          });
+        });
+      }
+
+      function openPoliticalTimeline(displayName, pack, snap) {
+        const items = [...snap.history].reverse();
+        const partyMap = Object.fromEntries((pack.politics.parties || []).map((p) => [p.id, p.name]));
+        ui.screen({
+          title: `${displayName.toUpperCase()} TIMELINE`,
+          sub: `2000–${snap.year} (${items.length} administrations)`,
+          back: openPoliticsScreen,
+          sections: [
+            {
+              html: items
+                .map((h) => {
+                  const coal = (h.coalition || []).map((id) => partyMap[id] || id).join(" + ");
+                  const badge = h.ai ? "AI" : "HIST";
+                  return (
+                    `<div class="row"><div class="t"><b>${h.from}–${h.to} · ${lib.esc(h.headOfGov)} [${badge}]</b>` +
+                    `<span>${lib.esc(pack.politics.headOfStateTitle)}: ${lib.esc(h.headOfState)} · ${lib.esc(coal)}</span></div></div>`
+                  );
+                })
+                .join(""),
+            },
+          ],
+        });
+      }
+
+      async function runForOffice(pack, snap, pol, mil) {
+        const year = currentYear();
+        if (is.inPrison || is.felon || mil.dishonorable) {
+          return game.notice("Ineligible", "A felony conviction or dishonorable discharge disqualifies you from public office.");
+        }
+        if (!pol.partyId) return game.notice("Party Required", "Join a political party before launching a campaign.");
+        if (pol.lastCampaignYear === year) return ui.toast("You already ran a campaign this year.");
+
+        const offices = db.politicalOffices;
+        const idx = await ui.choose(
+          "Run for Office",
+          "Select the office you wish to contest:",
+          offices.map((o) => `${o.title} (Age ${o.minAge}+ · Smarts ${o.minSmarts}+ · ${lib.compact(o.cost)})`)
+        );
+        if (idx < 0) return;
+
+        const target = offices[idx];
+        if (game.age < target.minAge) return game.notice("Too Young", `Minimum age for ${target.title} is ${target.minAge}.`);
+        if ((game.stat("Smarts") || 0) < target.minSmarts) return game.notice("Qualifications", `${target.title} requires at least ${target.minSmarts} Smarts.`);
+        if (game.money < target.cost) return game.notice("Insufficient Funds", `You need ${lib.compact(target.cost)} to fund this campaign.`);
+
+        pol.lastCampaignYear = year;
+        pol.campaigns += 1;
+        moneyDelta(-target.cost, `Spent ${lib.compact(target.cost)} campaigning for <b>${lib.esc(target.title)}</b>.`);
+
+        let chance = target.baseChance;
+        chance += ((game.stat("Smarts") || 50) - 50) * 0.004;
+        chance += ((game.stat("Looks") || 50) - 50) * 0.002;
+        if (is.hasDegree) chance += 0.08;
+        if (mil.veteran) chance += 0.08 + Math.min(0.12, mil.medals.length * 0.04);
+        if (pol.officeId) chance += 0.1;
+        chance = lib.clamp(chance * 100, 8, 92) / 100;
+
+        const party = snap.parties.find((p) => p.id === pol.partyId);
+        if (lib.chance(chance)) {
+          pol.officeId = target.id;
+          pol.termYearsLeft = pack.politics.termLength || 4;
+          pol.approval = lib.rint(54, 72);
+          if (target.id === "leader") m.achievements.unlock("head_of_gov");
+          game.addStat("Happiness", 14);
+          m.say(`Election victory! Elected <b>${lib.esc(target.title)}</b> for <b>${lib.esc(party?.name || "your party")}</b>.`);
+          game.notice("Election Victory!", `You won the election for ${target.title} (${pack.politics.legislature}).`);
+        } else {
+          game.addStat("Happiness", -8);
+          m.say(`Your campaign for <b>${lib.esc(target.title)}</b> fell short at the polls.`);
+          game.notice("Campaign Defeat", `You lost the race for ${target.title}.`);
+        }
+        safeSave();
+        openPoliticsScreen();
+      }
+
+      async function sponsorPolicy(pol) {
+        const year = currentYear();
+        if (pol.lastBillYear === year) return ui.toast("You already sponsored a major bill this year.");
+        const policies = ["Defense & Veteran Modernization", "Education & Research Reform", "Tax & Economic Relief", "Infrastructure & Energy"];
+        const pickIdx = await ui.choose("Sponsor Legislation", "Choose a bill to champion:", policies);
+        if (pickIdx < 0) return;
+
+        pol.lastBillYear = year;
+        const passed = lib.chance(0.45 + (game.stat("Smarts") || 50) / 250);
+        if (passed) {
+          pol.approval = lib.clamp(pol.approval + lib.rint(5, 12), 5, 98);
+          m.say(`Your <b>${lib.esc(policies[pickIdx])}</b> bill passed! Approval: ${pol.approval}%.`);
+          ui.toast(`Bill passed! Approval: ${pol.approval}%`);
+        } else {
+          pol.approval = lib.clamp(pol.approval - lib.rint(3, 8), 5, 98);
+          m.say(`Opposition blocked your <b>${lib.esc(policies[pickIdx])}</b> bill. Approval: ${pol.approval}%.`);
+          ui.toast(`Bill stalled. Approval: ${pol.approval}%`);
+        }
+        safeSave();
+        openPoliticsScreen();
+      }
+
+      // =====================================================================
+      // 8. LOCALIZED EDUCATION FRAMEWORK
+      // =====================================================================
+      function openEducationScreen() {
+        withDB(() => {
+          const { displayName, pack } = getCountryPack();
+          const edu = getEduState();
+          const age = game.age;
+          const stages = pack.education.stages || [];
+          const currentStage = stages.find((st) => age >= st.minAge && age < (st.maxAge || 99)) || null;
+          const trackStage = stages.find((st) => Array.isArray(st.tracks) && st.tracks.length);
+
+          ui.screen({
+            title: `${displayName.toUpperCase()} EDUCATION`,
+            sub: `Scale: ${pack.education.gradingScale}`,
+            back: openHub,
+            sections: [
+              {
+                title: "Academic Profile",
+                html: infoBlock(
+                  `<b>Active Stage:</b> ${currentStage ? `${currentStage.symbol} ${lib.esc(currentStage.name)}` : "Outside compulsory age bracket"}<br>` +
+                  `<b>Track / Pathway:</b> ${lib.esc(edu.track || "Not selected")}<br>` +
+                  `<b>Target Qualification:</b> ${lib.esc(pack.education.diploma)}<br>` +
+                  `<b>Academic Standing:</b> ${edu.gpa}/100` +
+                  ui.bar(edu.gpa, "#0a84ff")
+                ),
+              },
+              {
+                title: "Localized School Tiers",
+                html: stages
+                  .map(
+                    (st) =>
+                      `<div class="row"><div class="t"><b>${lib.esc(st.symbol || "")} ${lib.esc(st.name)}</b>` +
+                      `<span>Ages ${st.minAge}${st.maxAge ? `–${st.maxAge}` : "+"} · Replaces: ${lib.esc(st.replaces)}</span></div></div>`
+                  )
+                  .join(""),
+              },
+              {
+                title: "Actions",
+                rows: [
+                  ...(trackStage
+                    ? [
+                        {
+                          title: "Choose Secondary Track",
+                          text: `Available: ${trackStage.tracks.join(", ")}`,
+                          onClick: async () => {
+                            if (age < trackStage.minAge) return ui.toast(`Track selection unlocks at age ${trackStage.minAge}.`);
+                            const idx = await ui.choose("Select Educational Track", `Choose your ${displayName} pathway:`, trackStage.tracks);
+                            if (idx < 0) return;
+                            edu.track = trackStage.tracks[idx];
+                            m.say(`Enrolled in the <b>${lib.esc(edu.track)}</b> track (${lib.esc(displayName)}).`);
+                            safeSave();
+                            openEducationScreen();
+                          },
+                        },
+                      ]
+                    : []),
+                  {
+                    title: "Intensive Exam Prep",
+                    text: "Boost Smarts and Academic Standing (1/yr)",
+                    onClick: () => {
+                      const year = currentYear();
+                      if (edu.lastStudyYear === year) return ui.toast("You already completed intensive prep this year.");
+                      edu.lastStudyYear = year;
+                      edu.gpa = lib.clamp(edu.gpa + lib.rint(4, 8), 0, 100);
+                      game.addStat("Smarts", lib.rint(2, 5));
+                      game.addStat("Happiness", -2);
+                      m.say(`Studied for your <b>${lib.esc(pack.education.diploma)}</b> exams. Standing: ${edu.gpa}/100.`);
+                      safeSave();
+                      openEducationScreen();
+                    },
+                  },
+                ],
+              },
+            ],
+          });
+        });
+      }
+
+      // =====================================================================
+      // 9. REVAMPED MILITARY MODE (Enlisted, OCS, MOS, SOF Selection, Ops, Pension)
+      // =====================================================================
+      function getRankTable(mil) {
+        return mil.track === "officer" ? db.militaryGlobal.officerRanks : db.militaryGlobal.enlistedRanks;
+      }
+
+      function currentRankObj(mil) {
+        const table = getRankTable(mil);
+        return table[lib.clamp(mil.rankIndex, 0, Math.max(0, table.length - 1))] || { title: "Recruit", pay: 28000, minYears: 0, minPerf: 0 };
+      }
+
+      function currentMilSalary(mil, pack) {
+        if (!mil.active) return 0;
+        const base = currentRankObj(mil).pay;
+        const scale = pack.military?.payScale || 1.0;
+        const mosObj = db.militaryGlobal.mosList.find((x) => x.id === mil.mos);
+        const mosMult = mosObj ? mosObj.payMult : 1.0;
+        let sofMult = 1.0;
+        if (mil.sofQualified && mil.sofUnit) {
+          const unit = (pack.military?.specialForces || []).find((u) => u.id === mil.sofUnit);
+          sofMult = unit ? unit.bonus : 1.45;
+        }
+        return Math.round(base * scale * mosMult * sofMult);
+      }
+
+      function openMilitaryScreen() {
+        withDB(() => {
+          const { displayName, pack } = getCountryPack();
+          const mil = getMilState();
+          const mf = pack.military;
+
+          if (!mil.active) {
+            ui.screen({
+              title: mf.forceName.toUpperCase(),
+              sub: `${mf.symbol} ${displayName} Armed Forces`,
+              back: openHub,
+              sections: [
+                {
+                  title: "Service Status",
+                  html: infoBlock(
+                    mil.dishonorable
+                      ? `<b>Status:</b> Dishonorably Discharged (Permanently barred from re-enlistment)`
+                      : mil.retired
+                      ? `<b>Status:</b> Retired Veteran (${mil.yearsServed} yrs) · Annual Pension: <b>${lib.compact(mil.pension)}</b><br><b>Medals:</b> ${lib.esc(mil.medals.join(", ") || "None")}`
+                      : mil.veteran
+                      ? `<b>Status:</b> Honorable Veteran (${mil.yearsServed} yrs served)<br><b>Medals:</b> ${lib.esc(mil.medals.join(", ") || "None")}`
+                      : `<b>Status:</b> Civilian<br><b>Minimum Age:</b> ${mf.minEnlistAge}<br><b>Branches:</b> ${lib.esc(mf.branches.join(", "))}<br><b>SOF Units:</b> ${lib.esc(mf.specialForces.map((u) => u.name).join(", "))}`
+                  ),
+                },
+                ...(mil.dishonorable
+                  ? []
+                  : [
+                      {
+                        title: "Recruitment & Commissioning",
+                        rows: [
+                          {
+                            title: "Enlist (Enlisted Track)",
+                            text: `Age ${mf.minEnlistAge}+ · Boot Camp + MOS assignment`,
+                            onClick: () => beginRecruitment("enlisted", pack),
+                          },
+                          {
+                            title: "Officer Candidate School (Officer Track)",
+                            text: "Age 21+ · Requires University Degree & Smarts 70+",
+                            onClick: () => beginRecruitment("officer", pack),
+                          },
+                        ],
+                      },
+                    ]),
+              ],
+            });
+            return;
+          }
+
+          const rank = currentRankObj(mil);
+          const salary = currentMilSalary(mil, pack);
+          const mosObj = db.militaryGlobal.mosList.find((x) => x.id === mil.mos);
+          const sofObj = mf.specialForces.find((u) => u.id === mil.sofUnit);
+          const fit = m.stats.get("mil_fitness");
+          const disc = m.stats.get("mil_discipline");
+          const mor = m.stats.get("mil_morale");
+          const val = m.stats.get("mil_valor");
+
+          ui.screen({
+            title: mf.forceName.toUpperCase(),
+            sub: `${mf.symbol} ${rank.title} · ${mil.branch}`,
+            back: openHub,
+            sections: [
+              {
+                title: "Service Dossier",
+                html: infoBlock(
+                  `<b>Branch:</b> ${lib.esc(mil.branch)} (${mil.track === "officer" ? "Commissioned Officer" : "Enlisted"})<br>` +
+                  `<b>Specialty (MOS):</b> ${lib.esc(mosObj?.name || "General Duty")}<br>` +
+                  `<b>Special Operations:</b> ${sofObj ? `<b>${lib.esc(sofObj.name)} (Tier ${sofObj.tier})</b>` : "Conventional Forces"}<br>` +
+                  `<b>Annual Pay:</b> ${lib.compact(salary)} · <b>Years Served:</b> ${mil.yearsServed} · <b>Tours:</b> ${mil.deployments}<br>` +
+                  `<b>Decorations:</b> ${lib.esc(mil.medals.join(", ") || "None")}<br><br>` +
+                  `Fitness (${fit}%) ${ui.bar(fit, "#34c759")}` +
+                  `Discipline (${disc}%) ${ui.bar(disc, "#0a84ff")}` +
+                  `Unit Morale (${mor}%) ${ui.bar(mor, "#ff9f0a")}` +
+                  `Valor & Prestige (${val}%) ${ui.bar(val, "#bf5af2")}`
+                ),
+              },
+              {
+                title: "Operations & Special Forces",
+                rows: [
+                  {
+                    title: "Deploy on Mission / Operation",
+                    text: mil.sofQualified ? "Conventional & Tier-1 SOF Operations unlocked" : "Joint Exercises, Peacekeeping & Combat Tours",
+                    onClick: () => openOperationsScreen(pack),
+                  },
+                  {
+                    title: mil.sofQualified ? `SOF Active: ${sofObj?.name}` : "Apply for Special Forces Selection",
+                    text: mil.sofQualified ? "Tier-1/Tier-2 Special Operations Qualified" : "4-Phase Selection (2+ yrs, Fit 80+, Discipline 75+)",
+                    onClick: () => applyForSpecialForces(pack),
+                  },
+                ],
+              },
+              {
+                title: "Training & Progression",
+                rows: [
+                  {
+                    title: "Conduct Military Training",
+                    text: "PT, CQB Marksmanship, Staff College or Cohesion (1/yr)",
+                    onClick: () => conductMilitaryTraining(),
+                  },
+                  {
+                    title: "Request Promotion Board",
+                    text: "Advance rank based on tenure & readiness score",
+                    onClick: () => requestPromotion(pack),
+                  },
+                  ...(mil.track === "enlisted"
+                    ? [
+                        {
+                          title: "Apply for Officer Commission (OCS)",
+                          text: "Requires Sergeant (E-4)+ & Smarts 72+",
+                          onClick: () => applyForOCS(),
+                        },
+                      ]
+                    : []),
+                  {
+                    title: mil.yearsServed >= 20 ? "Retire with Full Pension" : "Request Honorable Discharge",
+                    text: mil.yearsServed >= 20 ? "Earn lifetime annual pension (50%+ of pay)" : "Separate honorably as a Veteran",
+                    onClick: () => separateFromMilitary(pack),
+                  },
+                ],
+              },
+            ],
+          });
+        });
+      }
+
+      async function beginRecruitment(track, pack) {
+        const mf = pack.military;
+        const mil = getMilState();
+        const minAge = track === "officer" ? Math.max(21, mf.minEnlistAge) : mf.minEnlistAge;
+
+        if (game.age < minAge) return game.notice("Age Requirement", `Minimum age for ${track} track is ${minAge}.`);
+        if (is.inPrison || is.felon) return game.notice("Background Check Failed", "Felony convictions bar military enlistment.");
+        if ((game.stat("Health") || 0) < 55) return game.notice("Medical Disqualification", "Minimum Health of 55 is required.");
+        if (track === "officer" && (!is.hasDegree || (game.stat("Smarts") || 0) < 70)) {
+          return game.notice("Officer Requirements", "OCS requires a university degree and at least 70 Smarts.");
+        }
+
+        const bIdx = await ui.choose("Select Branch", `Choose your branch in ${mf.forceName}:`, mf.branches);
+        if (bIdx < 0) return;
+        const branch = mf.branches[bIdx];
+
+        const smarts = game.stat("Smarts") || 0;
+        let eligibleMos = db.militaryGlobal.mosList.filter((x) => (!x.officerOnly || track === "officer") && smarts >= x.minSmarts);
+        if (!eligibleMos.length) eligibleMos = [db.militaryGlobal.mosList[0]];
+
+        const mosIdx = await ui.choose("Choose Specialty (MOS)", "Select your military occupational specialty:", eligibleMos.map((x) => x.name));
+        if (mosIdx < 0) return;
+        const mos = eligibleMos[mosIdx];
+
+        const bootPick = await ui.choose(
+          track === "officer" ? "Officer Candidate School" : "Basic Combat Training",
+          `Week 6 Field Exercise in ${branch}. Your instructor orders a 20km night ruck march in driving rain.`,
+          ["Push past exhaustion and lead your squad", "Stay disciplined and execute every order", "Cut corners to conserve energy"]
+        );
+        if (bootPick < 0) return;
+
+        if (bootPick === 2 && lib.chance(0.65)) {
+          game.addStat("Happiness", -8);
+          m.say(`Washed out of ${lib.esc(branch)} basic training for lack of discipline.`);
+          return game.notice("Boot Camp Washout", "Dropped from training. You may re-apply next year.");
+        }
+
+        mil.active = true;
+        mil.branch = branch;
+        mil.track = track;
+        mil.rankIndex = 0;
+        mil.mos = mos.id;
+        mil.sofQualified = false;
+        mil.sofUnit = null;
+
+        m.stats.set("mil_fitness", lib.clamp(62 + mos.fitBonus + (bootPick === 0 ? 10 : 4), 0, 100));
+        m.stats.set("mil_discipline", lib.clamp(68 + (bootPick === 1 ? 12 : bootPick === 0 ? 6 : -10), 0, 100));
+        m.stats.set("mil_morale", 75);
+        m.stats.set("mil_valor", track === "officer" ? 20 : 12);
+        game.addStat("Health", 4);
+        game.addStat("Smarts", mos.smartsBonus);
+
+        m.say(
+          `Graduated ${track === "officer" ? "OCS" : "Basic Training"} as <b>${lib.esc(currentRankObj(mil).title)}</b> ` +
+          `in <b>${lib.esc(branch)}</b> (${lib.esc(mos.name)}).`
+        );
+        safeSave();
+        openMilitaryScreen();
+      }
+
+      async function conductMilitaryTraining() {
+        const mil = getMilState();
+        const year = currentYear();
+        if (mil.lastTrainedYear === year) return ui.toast("You already completed annual training this year.");
+
+        const opts = [
+          "Intensive PT & Ruck March (+Fitness, +Health)",
+          "Live-Fire & CQB Marksmanship (+Fitness, +Discipline)",
+          "Tactical Wargaming & Staff Course (+Smarts, +Discipline)",
+          "Squad Cohesion & Field Exercises (+Morale, +Discipline)",
+        ];
+        const idx = await ui.choose("Military Training", "Select your annual readiness focus:", opts);
+        if (idx < 0) return;
+
+        mil.lastTrainedYear = year;
+        if (idx === 0) {
+          m.stats.add("mil_fitness", lib.rint(6, 11));
+          game.addStat("Health", lib.rint(2, 5));
+        } else if (idx === 1) {
+          m.stats.add("mil_fitness", lib.rint(4, 7));
+          m.stats.add("mil_discipline", lib.rint(5, 9));
+        } else if (idx === 2) {
+          game.addStat("Smarts", lib.rint(3, 6));
+          m.stats.add("mil_discipline", lib.rint(4, 8));
+        } else {
+          m.stats.add("mil_morale", lib.rint(8, 14));
+          m.stats.add("mil_discipline", lib.rint(3, 6));
+        }
+        m.say(`Completed annual readiness training: <b>${lib.esc(opts[idx].split(" (")[0])}</b>.`);
+        safeSave();
+        openMilitaryScreen();
+      }
+
+      async function applyForSpecialForces(pack) {
+        const mil = getMilState();
+        const units = pack.military?.specialForces || [];
+        const year = currentYear();
+
+        if (mil.sofQualified) return ui.toast("You are already Special Operations qualified.");
+        if (!units.length) return game.notice("Unavailable", "No Special Forces units defined for this country.");
+        if (year < mil.sofCooldownYear) return game.notice("Selection Cooldown", `Wait until ${mil.sofCooldownYear} before re-applying.`);
+
+        const minRank = mil.track === "officer" ? 1 : 2;
+        if (mil.yearsServed < 2 || mil.rankIndex < minRank) {
+          return game.notice("Experience Required", "Selection requires 2+ years of service and rank E-3 (Corporal) or O-2 (First Lieutenant).");
+        }
+
+        const fit = m.stats.get("mil_fitness");
+        const disc = m.stats.get("mil_discipline");
+        if (fit < 80 || disc < 75 || (game.stat("Health") || 0) < 80) {
+          return game.notice("Standards Not Met", `Requires Fitness 80+ (you: ${fit}), Discipline 75+ (you: ${disc}), and Health 80+.`);
+        }
+
+        const uIdx = await ui.choose(
+          "Special Forces Selection",
+          "Select the unit selection pipeline to attempt:",
+          units.map((u) => `${u.name} (Tier ${u.tier} · Fit ${u.minFitness}+ · Smarts ${u.minSmarts}+)`)
+        );
+        if (uIdx < 0) return;
+
+        const unit = units[uIdx];
+        if (fit < unit.minFitness || (game.stat("Smarts") || 0) < unit.minSmarts) {
+          return game.notice("Unit Standards Not Met", `${unit.name} requires Fitness ${unit.minFitness}+ and Smarts ${unit.minSmarts}+.`);
+        }
+
+        const phases = [
+          { title: "Phase I: 40km Endurance Ruck", text: "Full combat load across rugged terrain against the clock.", choices: ["Maintain relentless pace", "Pace carefully to avoid injury"], reqStat: () => fit },
+          { title: "Phase II: Land Navigation & SERE", text: "Solo night navigation and evasion with zero GPS.", choices: ["Trust compass & terrain association", "Take high-speed risky shortcut"], reqStat: () => ((game.stat("Smarts") || 50) + disc) / 2 },
+          { title: "Phase III: Live-Fire CQB & Stress Shoot", text: "Dynamic room clearing with split-second shoot/no-shoot targets.", choices: ["Methodical precision clearing", "Aggressive speed & shock"], reqStat: () => (fit + disc) / 2 },
+          { title: "Phase IV: Psychological & Command Board", text: "Senior operators test judgment under severe sleep deprivation.", choices: ["Stay calm, concise, and mission-focused", "Highlight individual heroics"], reqStat: () => ((game.stat("Smarts") || 50) + disc + m.stats.get("mil_morale")) / 3 },
+        ];
+
+        for (let i = 0; i < phases.length; i++) {
+          const ph = phases[i];
+          const ch = await ui.choose(`${unit.name} — ${ph.title}`, ph.text, ph.choices);
+          if (ch < 0) return;
+          const tacticMod = (i === 1 && ch === 1) || (i === 3 && ch === 1) ? -12 : 6;
+          const roll = ph.reqStat() + tacticMod + lib.rint(-15, 15);
+          if (roll < (unit.tier === 1 ? 76 : 68)) {
+            mil.sofCooldownYear = year + 2;
+            game.addStat("Health", -lib.rint(6, 14));
+            game.addStat("Happiness", -10);
+            m.say(`Washed out during <b>${lib.esc(ph.title)}</b> of ${lib.esc(unit.name)} selection. Eligible to retry in ${mil.sofCooldownYear}.`);
+            safeSave();
+            return game.notice("Selection Failed", `Dropped at ${ph.title}. Recover and reapply in 2 years.`);
+          }
+        }
+
+        mil.sofQualified = true;
+        mil.sofUnit = unit.id;
+        mil.branch = unit.branch;
+        m.stats.add("mil_valor", 20);
+        m.stats.add("mil_discipline", 10);
+        m.stats.add("mil_morale", 15);
+        game.addStat("Happiness", 18);
+        m.achievements.unlock("sof_operator");
+        m.say(`<b>SELECTION PASSED!</b> Inducted into <b>${lib.esc(unit.name)}</b> (Tier ${unit.tier}).`);
+        safeSave();
+        game.notice("Special Forces Qualified", `Welcome to ${unit.name}. Tier-1 operations and SOF hazard pay are now unlocked.`);
+        openMilitaryScreen();
+      }
+
+      async function openOperationsScreen(pack) {
+        const mil = getMilState();
+        const year = currentYear();
+        if (mil.lastDeployedYear === year) return ui.toast("You already completed an operation this year.");
+
+        const available = db.militaryGlobal.operations.filter((op) => !op.sofOnly || mil.sofQualified);
+        const idx = await ui.choose("Deploy on Operation", "Select your assignment:", available.map((op) => `${op.name} (${op.label})`));
+        if (idx < 0) return;
+
+        const op = available[idx];
+        const tIdx = await ui.choose(op.name, "Briefing complete. Choose your tactical approach:", [
+          "Execute disciplined standard doctrine (Balanced)",
+          "Lead from the front aggressively (High Valor / Higher Risk)",
+          "Prioritize stealth, intel & force protection (Lower Risk)",
+        ]);
+        if (tIdx < 0) return;
+
+        mil.lastDeployedYear = year;
+        mil.deployments += 1;
+
+        const readiness = (m.stats.get("mil_fitness") + m.stats.get("mil_discipline") + (game.stat("Smarts") || 50)) / 300;
+        let risk = op.risk * (1.25 - readiness * 0.65);
+        if (tIdx === 1) risk *= 1.3;
+        if (tIdx === 2) risk *= 0.72;
+
+        if (lib.chance(risk)) {
+          const fatalChance = op.risk >= 0.25 && m.settings.get("hardcoreCombat") ? 0.22 : 0.0;
+          if (lib.chance(fatalChance)) {
+            m.say(`Killed in Action during <b>${lib.esc(op.name)}</b> while serving in ${lib.esc(mil.branch)}.`);
+            if (typeof die === "function") die(`Killed in Action during ${op.name}`);
+            else {
+              game.setStat("Health", 0);
+              game.notice("Killed in Action", `You fell in the line of duty during ${op.name}.`);
+            }
+            return;
+          }
+          const dmg = lib.rint(12, 32);
+          game.addStat("Health", -dmg);
+          m.stats.add("mil_valor", Math.round(op.valor * 0.8));
+          const hazardBonus = Math.round(op.pay * 1.15);
+          moneyDelta(hazardBonus, `Wounded during <b>${lib.esc(op.name)}</b> (-${dmg} Health), but completed the objective. Bonus: ${lib.compact(hazardBonus)}.`);
+          game.notice("Wounded in Action", `You took fire during ${op.name} (-${dmg} Health) and were evacuated after completing the mission.`);
+        } else {
+          const valorGain = tIdx === 1 ? Math.round(op.valor * 1.35) : op.valor;
+          m.stats.add("mil_valor", valorGain);
+          m.stats.add("mil_morale", lib.rint(4, 10));
+          m.stats.add("mil_discipline", lib.rint(2, 5));
+          moneyDelta(op.pay, `Mission accomplished: <b>${lib.esc(op.name)}</b>! Bonus: ${lib.compact(op.pay)}.`);
+
+          const medals = pack.military?.medals || [];
+          const nextMedal = medals.find((med) => !mil.medals.includes(med));
+          if (nextMedal && (op.risk >= 0.2 || mil.sofQualified) && lib.chance(tIdx === 1 ? 0.55 : 0.35)) {
+            mil.medals.push(nextMedal);
+            m.say(`<b>DECORATION AWARDED:</b> Received the <b>${lib.esc(nextMedal)}</b> for valor during ${lib.esc(op.name)}.`);
+            game.notice("Decoration Awarded!", `Awarded the ${nextMedal} for distinguished conduct in ${op.name}.`);
+          } else {
+            ui.toast(`Operation successful! +${lib.compact(op.pay)}`);
+          }
+        }
+        safeSave();
+        openMilitaryScreen();
+      }
+
+      async function requestPromotion(pack) {
+        const mil = getMilState();
+        const year = currentYear();
+        const table = getRankTable(mil);
+        if (mil.rankIndex >= table.length - 1) return ui.toast("You already hold the highest rank in your track.");
+        if (mil.lastPromotionYear === year) return ui.toast("Promotion boards convene once per year.");
+
+        const next = table[mil.rankIndex + 1];
+        const perf = Math.round((m.stats.get("mil_fitness") + m.stats.get("mil_discipline") + m.stats.get("mil_valor")) / 3);
+        if (mil.yearsServed < next.minYears) {
+          return game.notice("Time-in-Service Required", `Promotion to ${next.title} requires ${next.minYears} years served (you have ${mil.yearsServed}).`);
+        }
+        if (perf < next.minPerf) {
+          return game.notice("Performance Below Cutoff", `Board requires readiness/valor average of ${next.minPerf} (yours: ${perf}).`);
+        }
+
+        mil.lastPromotionYear = year;
+        mil.rankIndex += 1;
+        game.addStat("Happiness", 10);
+        m.stats.add("mil_morale", 8);
+        m.say(`Promoted to <b>${lib.esc(next.title)}</b>! New annual pay: <b>${lib.compact(currentMilSalary(mil, pack))}</b>.`);
+        safeSave();
+        game.notice("Promotion Approved", `Promoted to ${next.title}.`);
+        openMilitaryScreen();
+      }
+
+      async function applyForOCS() {
+        const mil = getMilState();
+        if (mil.rankIndex < 3) return game.notice("Rank Required", "Requires at least Sergeant (E-4) to apply for OCS.");
+        if ((game.stat("Smarts") || 0) < 72) return game.notice("Academic Standard", "OCS requires at least 72 Smarts.");
+        if (!(await ui.yesNo("Officer Candidate School", "Transfer to Officer Track as Second Lieutenant (O-1)?", "Commission", "Cancel"))) return;
+        mil.track = "officer";
+        mil.rankIndex = 0;
+        m.stats.add("mil_valor", 10);
+        m.say(`Completed OCS and received your commission as a <b>Second Lieutenant (O-1)</b>!`);
+        safeSave();
+        openMilitaryScreen();
+      }
+
+      async function separateFromMilitary(pack) {
+        const mil = getMilState();
+        const isRetirement = mil.yearsServed >= 20;
+        const ok = await ui.yesNo(
+          isRetirement ? "Military Retirement" : "Honorable Discharge",
+          isRetirement ? `Retire after ${mil.yearsServed} years with a lifetime pension?` : `Separate honorably after ${mil.yearsServed} years?`,
+          isRetirement ? "Retire" : "Discharge",
+          "Cancel"
+        );
+        if (!ok) return;
+
+        if (isRetirement) {
+          const pct = Math.min(0.75, 0.5 + (mil.yearsServed - 20) * 0.025);
+          mil.pension = Math.round(currentMilSalary(mil, pack) * pct);
+          mil.retired = true;
+          m.achievements.unlock("mil_retiree");
+          m.say(`Retired honorably as <b>${lib.esc(currentRankObj(mil).title)}</b> with an annual pension of <b>${lib.compact(mil.pension)}</b>.`);
+        } else {
+          m.say(`Honorably discharged from <b>${lib.esc(mil.branch)}</b> after ${mil.yearsServed} years.`);
+        }
+        mil.active = false;
+        mil.veteran = true;
+        safeSave();
+        openMilitaryScreen();
+      }
+
+      // =====================================================================
+      // 10. ANNUAL AGE TICK, EVENTS, MENUS & CONSOLE COMMANDS
+      // =====================================================================
+      m.on("age", () => {
+        if (!game.alive || !db) return;
+        const { code, displayName, pack } = getCountryPack();
+        const year = currentYear();
+        const mil = getMilState();
+        const pol = getPolState();
+
+        // Advance 2027–2100 Political AI and announce new election outcomes in life log
+        if (year > db.timelineRange.historicalCutoff && year <= db.timelineRange.maxYear) {
+          const prevHistLen = (getWorldSimStore()[code]?.history || []).length;
+          const snap = getPoliticalSnapshot(code, pack, year);
+          const newHist = getWorldSimStore()[code]?.history || [];
+          if (newHist.length > prevHistLen) {
+            const latest = newHist[newHist.length - 1];
+            m.say(`<b>${lib.esc(displayName)} Election (${year}):</b> ${lib.esc(latest.summary)} — ${lib.esc(pack.politics.headOfGovTitle)}: <b>${lib.esc(latest.headOfGov)}</b>.`);
+          }
+        }
+
+        // Active military pay, tenure, mandatory retirement & court-martial
+        if (mil.active) {
+          mil.yearsServed += 1;
+          const pay = currentMilSalary(mil, pack);
+          moneyDelta(pay, `Military Pay (${lib.esc(currentRankObj(mil).title)}): +${lib.compact(pay)}.`);
+
+          if (is.inPrison || is.felon || m.stats.get("mil_discipline") < 15) {
+            mil.active = false;
+            mil.dishonorable = true;
+            mil.sofQualified = false;
+            m.say(`<b>COURT-MARTIAL:</b> Dishonorably Discharged from <b>${lib.esc(mil.branch)}</b>.`);
+            game.whenClear(() => game.notice("Court-Martialed", "You have been dishonorably discharged for severe misconduct."));
+          } else if (game.age >= 60) {
+            const pct = Math.min(0.75, Math.max(0.35, 0.5 + (mil.yearsServed - 20) * 0.025));
+            mil.pension = Math.round(pay * pct);
+            mil.active = false;
+            mil.veteran = true;
+            mil.retired = true;
+            m.say(`Reached mandatory military retirement (60). Annual pension: <b>${lib.compact(mil.pension)}</b>.`);
+          }
+        } else if (mil.retired && mil.pension > 0) {
+          moneyDelta(mil.pension, `Military Retirement Pension: +${lib.compact(mil.pension)}.`);
+        }
+
+        // Political office salary & term countdown
+        if (pol.officeId) {
+          const office = db.politicalOffices.find((o) => o.id === pol.officeId);
+          if (office) {
+            moneyDelta(office.salary, `Public Office Salary (${lib.esc(office.title)}): +${lib.compact(office.salary)}.`);
+            pol.termYearsLeft -= 1;
+            if (pol.termYearsLeft <= 0) {
+              m.say(`Your term as <b>${lib.esc(office.title)}</b> has concluded.`);
+              pol.officeId = null;
+            }
+          }
+        }
+        scheduleEduSync();
+      });
+
+      m.events.add({
+        id: "mil_unexpected_inspection",
+        tag: "Military Command",
+        title: "Surprise Readiness Inspection",
+        text: "A senior general arrives unannounced to inspect your unit's gear, barracks, and combat readiness.",
+        icon: "emoji/1f396.png",
+        once: false,
+        chance: 0.22,
+        when: () => !!getMilState()?.active,
+        choices: [
+          {
+            label: "Run a flawless formation & gear briefing",
+            run: () => {
+              const pass = m.stats.get("mil_discipline") >= 60;
+              m.stats.add("mil_valor", pass ? 6 : -4);
+              m.stats.add("mil_discipline", pass ? 5 : -3);
+              m.say(pass ? "Your unit aced the surprise inspection!" : "The inspector flagged deficiencies during the inspection.");
+            },
+          },
+          {
+            label: "Cover up minor gear defects",
+            run: () => {
+              if (lib.chance(0.5)) {
+                m.stats.add("mil_discipline", -12);
+                m.say("The inspector caught the cover-up! Discipline dropped sharply.");
+              } else {
+                m.stats.add("mil_morale", 5);
+                m.say("You bluffed your way through the inspection without incident.");
+              }
+            },
+          },
+        ],
+      });
+
+      m.events.add({
+        id: "mil_sof_tasking",
+        tag: "Special Operations",
+        title: "Flash-Priority SOF Tasking",
+        text: "Joint Command orders an immediate night insertion to extract an intelligence asset behind hostile lines.",
+        icon: "emoji/1f396.png",
+        once: false,
+        chance: 0.2,
+        when: () => !!getMilState()?.active && !!getMilState()?.sofQualified,
+        choices: [
+          {
+            label: "Accept the tasking immediately",
+            run: () => {
+              const ok = lib.chance(0.6 + m.stats.get("mil_fitness") / 350);
+              if (ok) {
+                m.stats.add("mil_valor", 14);
+                moneyDelta(35000, "Flash SOF extraction succeeded without casualties. Earned $35K classified op bonus.");
+              } else {
+                game.addStat("Health", -16);
+                m.stats.add("mil_valor", 8);
+                m.say("Extraction came under heavy fire (-16 Health), but the asset survived.");
+              }
+            },
+          },
+          {
+            label: "Defer to another detachment",
+            run: () => {
+              m.stats.add("mil_morale", -5);
+              m.say("You passed the flash-priority tasking to another team.");
+            },
+          },
+        ],
+      });
+
+      m.on("life", () => scheduleEduSync());
+      m.on("screen", () => scheduleEduSync());
+
+      m.menu.add({
+        id: "hub",
+        title: "World Overhaul",
+        text: "2000–2100 Politics, Localized Education & Military",
+        icon: "emoji/1f30d.png",
+        order: 35,
+        onClick: openHub,
+      });
+
+      m.activities.add({
+        id: "mil_cmd",
+        title: "Military Command",
+        text: "Enlist, OCS, Special Forces & Operations",
+        icon: "emoji/1f396.png",
+        minAge: 17,
+        onClick: openMilitaryScreen,
+      });
+
+      m.activities.add({
+        id: "pol_hub",
+        title: "National Politics",
+        text: "2000–2100 Parties, Leadership & Elections",
+        icon: "emoji/1f3db.png",
+        minAge: 16,
+        onClick: openPoliticsScreen,
+      });
+
+      m.command(
+        "wpe",
+        ([sub]) => {
+          if (sub === "info") {
+            if (!db) return "world-db.json still loading or failed to fetch.";
+            const { code, displayName, pack } = getCountryPack();
+            const year = currentYear();
+            const snap = getPoliticalSnapshot(code, pack, year);
+            return JSON.stringify({ dbVersion: db.dbVersion, code, displayName, year, mode: snap.mode, headOfGov: snap.headOfGov, headOfState: snap.headOfState, force: pack.military.forceName, mil: getMilState() }, null, 2);
+          }
+          return "Commands: wpe info";
+        },
+        "Inspect World Overhaul 2000–2100 state"
+      );
+
+      ensureDB().catch((e) => m.log("Initial GitHub DB load failed:", e.message));
+      m.log("Loaded v" + MOD_META.version);
+    });
+  }
+
+  // =========================================================================
+  // 3. LOAD-ORDER-SAFE BOOTSTRAP
+  // =========================================================================
+  if (window.NABLOO && typeof window.NABLOO.mod === "function") {
+    initMod(window.NABLOO, { switchable: true });
+  } else if (window.MOD_SOURCES && typeof window.MOD_SOURCES.register === "function") {
+    let wantOn = false;
+    let handle = null;
+    let polling = false;
+    const poll = (left) => {
+      if (window.NABLOO && typeof window.NABLOO.mod === "function") {
+        handle = initMod(window.NABLOO, { switchable: false });
+        if (!wantOn) handle.disable();
+        return;
+      }
+      if (left > 0) setTimeout(() => poll(left - 1), 150);
+      else console.warn(`[${MOD_META.id}] window.NABLOO not found. Load nabloo-mod-api.standalone.js.`);
+    };
+    window.MOD_SOURCES.register({
+      on() {
+        wantOn = true;
+        if (handle) handle.enable();
+        else if (!polling) {
+          polling = true;
+          poll(40);
+        }
+      },
+      off() {
+        wantOn = false;
+        if (handle) handle.disable();
+      },
+    });
+  } else {
+    const pollDirect = (left) => {
+      if (window.NABLOO && typeof window.NABLOO.mod === "function") return void initMod(window.NABLOO, { switchable: false });
+      if (left > 0) setTimeout(() => pollDirect(left - 1), 150);
+    };
+    pollDirect(40);
+  }
+})();
